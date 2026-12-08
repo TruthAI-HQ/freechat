@@ -1,14 +1,15 @@
-# Cloudflare 部署：Workers（脚本 + 静态资源）挂在 freechat.truthailabs.com
+# Cloudflare 部署：https://freechat.truthailabs.com
 #
-#   npm run build:cf
+#   npm run build                                   # 默认就是源站入口，见 src/config.ts
 #   npx wrangler deploy --config cloudflare/wrangler.toml
 #
-# 需要先在 truthailabs.com 那个 zone 里做两件事（worker.mjs 顶部的注释里有完整理由）：
-#   1. 一条橙色云朵的 A 记录：fc-origin.truthailabs.com -> 182.92.245.176
-#   2. 一条 Origin Rule：http.host eq "fc-origin.truthailabs.com" 时目标端口改成 1920
-#   以及 SSL/TLS 模式必须是 Full（不校验证书）—— 源站证书只有 IP SAN。
+# 这里只发静态文件。接口仍然由源站的 /freechat 入口负责（CORS、服务端 key、
+# 按访客 IP 的并发限制、人机校验令牌），浏览器直连；Worker 不碰接口 ——
+# 原因在 worker.mjs 顶部写清楚了（1003 / 526 / 525，三次实测都走不通）。
 #
-# 仓库里的 cloudflare/setup.sh 会用 API 把这两件事查一遍 / 建一遍。
+# 前提：源站那条 CORS 白名单里要有 https://freechat.truthailabs.com，
+# 否则 /freechat/* 会回 403 origin_not_allowed。加白名单是在 GPU 服务器上改
+# nginx（和代理的 ALLOWED_ORIGINS），见 cloudflare/README.md。
 
 name = "freechat"
 main = "worker.mjs"
@@ -21,10 +22,8 @@ workers_dev = true
 # 相对本文件：仓库根目录的 dist/
 directory = "../dist"
 binding = "ASSETS"
-# 静态文件没命中就交给脚本（下面 worker.mjs 自己兜 index.html）
+# 静态文件没命中就交给 worker.mjs（它自己兜 index.html）
 not_found_handling = "none"
-# 只有 /api/* 先过脚本，其余静态文件直接从边缘吐出去
-run_worker_first = ["/api/*"]
 
 [[routes]]
 pattern = "freechat.truthailabs.com"
