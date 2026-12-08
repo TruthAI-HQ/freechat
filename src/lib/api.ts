@@ -1,5 +1,6 @@
 import { API_KEY, BASE_URL, PROXY_URL } from '@/config'
 import { currentToken, refreshToken } from './guard'
+import { tr } from './i18n'
 
 export type ApiErrorKind = 'network' | 'http' | 'parse' | 'abort'
 
@@ -124,70 +125,48 @@ function friendly(status: number, info: UpstreamError): { message: string; detai
 
   // 上游同时只跑一个请求，第二个被挤掉
   if (status === 429 || code === 'concurrency_limit' || /concurren/i.test(raw)) {
-    return {
-      message:
-        '上游同时只接一个请求（服务商最大并行数 1），这次被挤掉了 —— 得等前一个跑完。',
-      detail: raw,
-    }
+    return { message: tr('api.concurrency'), detail: raw }
   }
 
   // 人机校验令牌没过（重做一次也没换到）
   if (status === 401 && code.startsWith('token_')) {
-    return {
-      message: '人机校验没通过，刷新页面再试一次。',
-      detail: raw,
-    }
+    return { message: tr('api.token'), detail: raw }
   }
 
   // 密钥不对或没带
   if (status === 401) {
-    return {
-      message:
-        '接口密钥没带或者不对（上游回了 401）。走代理时密钥由代理注入；直连的话要配 VITE_API_KEY 再重新构建。',
-      detail: raw,
-    }
+    return { message: tr('api.unauthorized'), detail: raw }
   }
 
   // 代理的白名单不认这个地址
   if (status === 403 && info.type === 'forbidden') {
-    return {
-      message: '这个地址代理不转发（403）—— 代理只放行 /v1/chat/completions、/v1/models、/health。',
-      detail: raw,
-    }
+    return { message: tr('api.forbiddenPath'), detail: raw }
   }
 
   // 代理自己报「连不上上游」
   if (status === 502 || info.type === 'upstream_unreachable') {
-    return {
-      message:
-        '连不上上游 —— 代理到源站这一段没通。源站在境内，直连需要能通到它的网络（境外可能需要 VPN），或者换一个代理。',
-      detail: info.hint ?? raw,
-    }
+    return { message: tr('api.unreachable'), detail: info.hint ?? raw }
   }
 
   // 上游拒绝了这个请求（地区限制一类）
   if (status === 403) {
-    return {
-      message:
-        '上游拒绝了这个请求（403）。源站在境内，从境外访问可能被限 —— 试试 VPN，或者走代理。',
-      detail: raw,
-    }
+    return { message: tr('api.forbiddenOrigin'), detail: raw }
   }
 
   if (status === 404) {
-    return { message: '上游没有这个地址（404）—— 代理地址或者路径不对。', detail: raw }
+    return { message: tr('api.notFound'), detail: raw }
   }
 
   if (status >= 500) {
-    return { message: `上游自己出问题了（HTTP ${status}）—— 过一会儿再试。`, detail: raw }
+    return { message: tr('api.server', { status }), detail: raw }
   }
 
   // 状态码是 0 ⇒ 错误是从流里来的，没有 HTTP 状态可言
   if (status === 0) {
-    return { message: '上游在流里报了一个错。', detail: raw || undefined }
+    return { message: tr('api.stream'), detail: raw || undefined }
   }
 
-  return { message: `上游回了 HTTP ${status}`, detail: raw || undefined }
+  return { message: tr('api.http', { status }), detail: raw || undefined }
 }
 
 /** 流里带来的错误 —— 跟 HTTP 错误走同一套人话 */
@@ -228,9 +207,7 @@ export function extractCode(body: string): string | undefined {
 export function describeConnectionError(err: unknown): string {
   // 原始错误只进控制台 —— 界面上给一句就够，堆细节反而看不清
   console.warn('[chat] 连接失败', err)
-  return PROXY_URL
-    ? '连不上代理 · 确认代理还在运行（代理自己报连不上上游时，提示会写得更细）'
-    : '连不上源站 · 源站在境内，直连需要能通到它的网络（境外可能需要 VPN）；也可以把 VITE_PROXY_URL 指向一个代理地址。'
+  return tr(PROXY_URL ? 'api.connectionProxy' : 'api.connectionDirect')
 }
 
 /**

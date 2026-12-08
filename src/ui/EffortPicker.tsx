@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { CaretDown, Check } from '@phosphor-icons/react'
 import type { ReasoningEffort } from '@/state/types'
+import type { Key } from '@/lib/i18n'
+import { useT } from './useT'
 
-const OPTIONS: { value: ReasoningEffort; label: string; hint: string }[] = [
-  { value: 'off', label: '关闭', hint: '不思考' },
-  { value: 'none', label: '无', hint: '不思考' },
-  { value: 'low', label: '低', hint: '轻量' },
-  { value: 'high', label: '高', hint: '完整推理' },
-  { value: 'max', label: '极限', hint: '最长，最慢' },
+/** 档位的标签走 i18n，值和上游的 reasoning_effort 一一对应 */
+const OPTIONS: { value: ReasoningEffort; label: Key; hint: Key }[] = [
+  { value: 'off', label: 'effort.off', hint: 'effort.offHint' },
+  { value: 'none', label: 'effort.none', hint: 'effort.noneHint' },
+  { value: 'low', label: 'effort.low', hint: 'effort.lowHint' },
+  { value: 'high', label: 'effort.high', hint: 'effort.highHint' },
+  { value: 'max', label: 'effort.max', hint: 'effort.maxHint' },
 ]
 
 interface Props {
@@ -17,6 +20,7 @@ interface Props {
 
 export function EffortPicker({ value, onChange }: Props): React.ReactElement {
   const [open, setOpen] = useState(false)
+  const t = useT()
   const ref = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export function EffortPicker({ value, onChange }: Props): React.ReactElement {
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        思考 · {current?.label ?? value}
+        {t('effort.label', { value: current ? t(current.label) : value })}
         <CaretDown size={11} weight="bold" />
       </button>
 
@@ -72,8 +76,8 @@ export function EffortPicker({ value, onChange }: Props): React.ReactElement {
                   {o.value === value && <Check size={12} weight="bold" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="text-[13px] text-ink">{o.label}</span>
-                  <span className="block text-[11px] text-muted">{o.hint}</span>
+                  <span className="text-[13px] text-ink">{t(o.label)}</span>
+                  <span className="block text-[11px] text-muted">{t(o.hint)}</span>
                 </span>
               </button>
             )

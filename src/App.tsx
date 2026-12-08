@@ -11,9 +11,11 @@ import { EmptyState } from '@/ui/EmptyState'
 import { MessageList } from '@/ui/MessageList'
 import { Sidebar } from '@/ui/Sidebar'
 import { Toast } from '@/ui/Toast'
+import { useT } from '@/ui/useT'
 import type { Message } from '@/state/types'
 
 export function App(): React.ReactElement {
+  const t = useT()
   const settings = useApp((s) => s.settings)
   const conversation = useApp((s) => s.conversations.find((c) => c.id === s.activeId))
   const streamingId = useApp((s) => s.streamingId)
@@ -159,7 +161,7 @@ export function App(): React.ReactElement {
         added.push(await addFile(file))
       } catch (err) {
         pushToast({
-          text: err instanceof Error ? err.message : `${file.name} 读不了`,
+          text: err instanceof Error ? err.message : t('app.fileUnreadable', { name: file.name }),
           tone: 'warn',
         })
       }
@@ -232,8 +234,8 @@ export function App(): React.ReactElement {
             type="button"
             className="btn btn-ghost btn-icon lg:hidden"
             onClick={() => setSidebarOpen(true)}
-            aria-label="会话列表"
-            title="会话列表"
+            aria-label={t('app.sidebarOpen')}
+            title={t('app.sidebarOpen')}
           >
             <SidebarSimple size={17} weight="bold" />
           </button>
@@ -242,8 +244,8 @@ export function App(): React.ReactElement {
             type="button"
             className="btn btn-ghost btn-icon hidden lg:inline-flex"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            aria-label={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
-            title={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
+            aria-label={t(sidebarCollapsed ? 'app.sidebarExpand' : 'app.sidebarCollapse')}
+            title={t(sidebarCollapsed ? 'app.sidebarExpand' : 'app.sidebarCollapse')}
           >
             <SidebarSimple size={17} weight="bold" />
           </button>
@@ -252,8 +254,8 @@ export function App(): React.ReactElement {
             type="button"
             className="btn btn-ghost btn-icon hidden lg:inline-flex"
             onClick={onNewChat}
-            aria-label="新对话"
-            title="新对话"
+            aria-label={t('common.newChat')}
+            title={t('common.newChat')}
           >
             <Plus size={17} weight="bold" />
           </button>
@@ -261,7 +263,7 @@ export function App(): React.ReactElement {
           {/* 终端风格才显示：像终端窗口的标题栏 */}
           <div className="topbar__title min-w-0 flex-1 truncate">
             <span className="topbar__prefix">free-chat <span className="term-dim">—</span> </span>
-            {conversation?.title || '新会话'}
+            {conversation?.title || t('app.newSession')}
           </div>
         </div>
 
@@ -296,7 +298,7 @@ export function App(): React.ReactElement {
       <Toast />
       {dragging && (
         <div className="drop-overlay" aria-hidden="true">
-          <div className="drop-overlay__card">松手添加附件（图片会直接给模型看）</div>
+          <div className="drop-overlay__card">{t('app.dropHint')}</div>
         </div>
       )}
     </div>

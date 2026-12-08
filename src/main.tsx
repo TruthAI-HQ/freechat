@@ -8,6 +8,7 @@ import './styles.css'
 import { App } from './App'
 import { useApp } from '@/state/store'
 import { applyTheme } from '@/lib/theme'
+import { setLang } from '@/lib/i18n'
 import { prefetchToken } from '@/lib/guard'
 
 /**
@@ -20,6 +21,18 @@ applyTheme(useApp.getState().settings.theme)
 // 界面风格和字号同理：首帧之前就定下来，不闪
 document.documentElement.dataset.ui = useApp.getState().settings.uiStyle
 document.documentElement.dataset.fontSize = useApp.getState().settings.fontSize
+
+/**
+ * 界面语言：先同步一次（首帧就是对的），再订阅着走。
+ *
+ * lib 层的 tr() 读的是 i18n 模块里的当前语言 —— 那边不引 store（会成环），
+ * 所以由这里把 store 的变化推过去。订阅在 set 之后同步触发，
+ * 下一次渲染读到的就是新语言。
+ */
+setLang(useApp.getState().settings.language)
+useApp.subscribe((s, prev) => {
+  if (s.settings.language !== prev.settings.language) setLang(s.settings.language)
+})
 
 const container = document.getElementById('root')
 if (!container) throw new Error('找不到 #root 挂载点')

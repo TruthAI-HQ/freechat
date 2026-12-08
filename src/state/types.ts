@@ -3,6 +3,8 @@
  * 三个 slice 都从这里 import —— 这样不会出现循环引用。
  */
 
+import type { Lang } from '@/lib/i18n'
+
 export type Role = 'user' | 'assistant' | 'system'
 
 export type MessageStatus = 'complete' | 'streaming' | 'error' | 'aborted'
@@ -157,6 +159,8 @@ export type SendKey = 'enter' | 'mod-enter'
 export interface Settings {
   theme: ThemeMode
   uiStyle: UiStyle
+  /** 界面语言 —— 默认英文 */
+  language: Lang
   effort: ReasoningEffort
   /** 工具（搜索 / 抓页面 / 读文件 / 认字）要不要开着 */
   tools: boolean

@@ -6,6 +6,7 @@
  *   全部     → JSON（能原样导回来）
  */
 import type { Conversation, Message, Settings } from '@/state/types'
+import { tr } from './i18n'
 
 const APP = 'free-chat'
 const FORMAT = 1
@@ -27,30 +28,41 @@ function stamp(t: number): string {
 /** 文件名里不能有的字符换掉，太长的截断 */
 export function safeFileName(name: string): string {
   const s = name.replace(/[\\/:*?"<>|\n\r\t]+/g, ' ').trim().slice(0, 60)
-  return s || '未命名会话'
+  return s || tr('export.untitledFile')
 }
 
 function messageToMarkdown(m: Message, withReasoning: boolean): string {
-  const head = m.role === 'user' ? '### 我' : '### 助手'
+  const head = `### ${tr(m.role === 'user' ? 'export.you' : 'export.assistant')}`
   const parts = [`${head}  \n<sub>${stamp(m.createdAt)}</sub>`]
-  if (m.role === 'user' && m.attachments?.length) parts.push(`> 附件：${m.attachments.join('、')}`)
+  if (m.role === 'user' && m.attachments?.length) {
+    parts.push(`> ${tr('export.attachments')}: ${m.attachments.join(', ')}`)
+  }
   if (withReasoning && m.reasoning.trim()) {
-    parts.push(`<details><summary>思考过程</summary>\n\n${m.reasoning.trim()}\n\n</details>`)
+    parts.push(
+      `<details><summary>${tr('export.reasoning')}</summary>\n\n${m.reasoning.trim()}\n\n</details>`,
+    )
   }
   if (m.tools?.length) {
     parts.push(m.tools.map((t) => `> 🔧 ${t.name}${t.summary ? `：${t.summary}` : ''}`).join('\n'))
   }
-  parts.push(m.content.trim() || (m.status === 'error' ? `*（出错：${m.error?.message ?? '未知错误'}）*` : '*（空）*'))
+  parts.push(
+    m.content.trim() ||
+      (m.status === 'error'
+        ? `*(${tr('export.error')}: ${m.error?.message ?? tr('msg.unknownError')})*`
+        : `*(${tr('export.empty')})*`),
+  )
   return parts.join('\n\n')
 }
 
 export function conversationToMarkdown(c: Conversation, withReasoning: boolean): string {
-  const title = c.title || '未命名会话'
+  const title = c.title || tr('common.untitled')
   const body = c.messages
     .filter((m) => m.role !== 'system')
     .map((m) => messageToMarkdown(m, withReasoning))
     .join('\n\n---\n\n')
-  return `# ${title}\n\n<sub>创建于 ${stamp(c.createdAt)} · 最后更新 ${stamp(c.updatedAt)}</sub>\n\n${body}\n`
+  return `# ${title}\n\n<sub>${tr('export.createdAt', { at: stamp(c.createdAt) })} · ${tr('export.updatedAt', {
+    at: stamp(c.updatedAt),
+  })}</sub>\n\n${body}\n`
 }
 
 export function makeBackup(conversations: Conversation[], settings: Settings): Backup {
@@ -104,7 +116,7 @@ export function parseBackup(text: string): { conversations: Conversation[]; skip
   try {
     data = JSON.parse(text)
   } catch {
-    throw new Error('不是有效的 JSON 文件')
+    throw new Error(tr('export.badJson'))
   }
   const raw =
     data && typeof data === 'object' && Array.isArray((data as Backup).conversations)
@@ -112,7 +124,7 @@ export function parseBackup(text: string): { conversations: Conversation[]; skip
       : Array.isArray(data)
         ? (data as unknown[])
         : null
-  if (!raw) throw new Error('文件里没有会话列表（不是本应用导出的备份？）')
+  if (!raw) throw new Error(tr('export.noConversations'))
   const out: Conversation[] = []
   let skipped = 0
   for (const c of raw as unknown[]) {
@@ -145,7 +157,8 @@ export function parseBackup(text: string): { conversations: Conversation[]; skip
 export function backupFileName(): string {
   const d = new Date()
   const p = (n: number): string => String(n).padStart(2, '0')
-  return `free-chat-备份-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+  return tr('export.backupFileName', { stamp })
 }
 
 export function formatBytes(n: number | null): string {

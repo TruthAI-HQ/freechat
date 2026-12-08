@@ -11,6 +11,8 @@
  *              （PDF/Word/Excel/PPT 和图片）
  */
 
+import { tr } from './i18n'
+
 export type AttachmentKind = 'text' | 'document' | 'image'
 
 export interface Attachment {
@@ -114,7 +116,7 @@ export async function readAttachment(file: File): Promise<Attachment> {
   }
 
   if (file.size > MAX_BINARY_BYTES) {
-    throw new Error(`${file.name} 太大（${Math.round(file.size / 1024 / 1024)}MB），读不了`)
+    throw new Error(tr('attach.tooLarge', { name: file.name, mb: Math.round(file.size / 1024 / 1024) }))
   }
   attachment.blob = file
   if (kind === 'image') attachment.dataUrl = await toVisionDataUrl(file)

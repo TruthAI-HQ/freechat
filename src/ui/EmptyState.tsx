@@ -1,5 +1,6 @@
 import { useApp } from '@/state/store'
 import { MODEL } from '@/config'
+import { useT } from './useT'
 
 /**
  * 空会话的首屏。
@@ -46,24 +47,24 @@ function DefaultWelcome(): React.ReactElement {
 
 /** 命令行风格的首屏：一个带边框的欢迎框，像命令行工具启动时打印的那一屏 */
 function TerminalWelcome(): React.ReactElement {
+  const t = useT()
   return (
     <div className="term-welcome">
       <div className="term-welcome__box">
         <div className="term-welcome__title">
-          <span className="term-accent">✻</span> 欢迎使用 <strong>Free Chat</strong>！
+          <span className="term-accent">✻</span> {t('term.welcome')} <strong>Free Chat</strong>
         </div>
-        <div className="term-welcome__line term-dim">
-          模型 {MODEL} · 记录只存在这个浏览器里
-        </div>
-        <div className="term-welcome__line term-dim">cwd: ruixiuzhang.com/freechat</div>
+        <div className="term-welcome__line term-dim">{t('term.model', { model: MODEL })}</div>
+        <div className="term-welcome__line term-dim">cwd: freechat.truthailabs.com</div>
       </div>
       <div className="term-welcome__tips">
-        <div className="term-dim">上手提示：</div>
+        <div className="term-dim">{t('term.tipsTitle')}</div>
         <ol>
-          <li>直接问问题，或者贴一段代码让它解释</li>
-          <li>工具开着的时候，它会自己上网搜、读网页</li>
+          <li>{t('term.tip1')}</li>
+          <li>{t('term.tip2')}</li>
           <li>
-            <span className="term-ink">/</span> 回到输入框，<span className="term-ink">Ctrl+K</span> 搜索会话
+            <span className="term-ink">/</span> {t('term.tip3a')} <span className="term-ink">Ctrl+K</span>{' '}
+            {t('term.tip3b')}
           </li>
         </ol>
       </div>

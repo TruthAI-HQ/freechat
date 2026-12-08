@@ -13,6 +13,7 @@ import { describeTruncation, fetchTitle, runChat, type ChatOutcome } from '@/lib
 import { cleanTitle, deriveTitle } from '@/lib/title'
 import { runTool, toolDefinitions } from '@/lib/tools'
 import { findAttachment } from '@/lib/attachments'
+import { tr } from '@/lib/i18n'
 
 function uid(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
@@ -306,7 +307,7 @@ export const chatSlice = (set: AppSet, get: AppGet): ChatSlice => {
           if (attempt >= CONCURRENCY_MAX_ATTEMPTS) {
             const base = err instanceof Error ? err.message : String(err)
             throw new ApiError(
-              `${base}（已经自动排了 ${CONCURRENCY_MAX_ATTEMPTS} 次还是没轮到，不会再自动重试了 —— 过一会儿自己再发一次，或者点「重新生成」。）`,
+              tr('chat.queueExhausted', { base, n: CONCURRENCY_MAX_ATTEMPTS }),
               'http',
               429,
               'concurrency_limit',
@@ -346,7 +347,7 @@ export const chatSlice = (set: AppSet, get: AppGet): ChatSlice => {
           if (useTools && err instanceof ApiError && err.status === 400) {
             useTools = false
             patchMessage(convId, asstId, {
-              toolsNote: '上游这次不接工具调用 —— 这次没用上工具。',
+              toolsNote: tr('chat.toolsUnsupported'),
             })
             continue
           }

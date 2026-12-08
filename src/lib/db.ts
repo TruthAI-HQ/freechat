@@ -9,6 +9,7 @@
  * 主题在第一帧就能定下来，不闪。
  */
 import type { Conversation } from '@/state/types'
+import { tr } from './i18n'
 
 const DB_NAME = 'free-chat'
 const DB_VERSION = 1
@@ -20,7 +21,7 @@ function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise
   dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('这个浏览器不支持 IndexedDB'))
+      reject(new Error(tr('storage.unsupported')))
       return
     }
     const req = indexedDB.open(DB_NAME, DB_VERSION)
@@ -40,8 +41,8 @@ function openDb(): Promise<IDBDatabase> {
       }
       resolve(db)
     }
-    req.onerror = () => reject(req.error ?? new Error('IndexedDB 打不开'))
-    req.onblocked = () => reject(new Error('IndexedDB 被另一个标签页占着'))
+    req.onerror = () => reject(req.error ?? new Error(tr('storage.open')))
+    req.onblocked = () => reject(new Error(tr('storage.blocked')))
   })
   dbPromise.catch(() => {
     dbPromise = null
@@ -52,8 +53,8 @@ function openDb(): Promise<IDBDatabase> {
 function done(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve()
-    tx.onabort = () => reject(tx.error ?? new Error('写入被中止'))
-    tx.onerror = () => reject(tx.error ?? new Error('写入失败'))
+    tx.onabort = () => reject(tx.error ?? new Error(tr('storage.aborted')))
+    tx.onerror = () => reject(tx.error ?? new Error(tr('storage.write')))
   })
 }
 
@@ -64,7 +65,7 @@ export async function loadConversations(): Promise<Conversation[]> {
   const req = tx.objectStore(STORE).getAll()
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve((req.result as Conversation[]) ?? [])
-    req.onerror = () => reject(req.error ?? new Error('读取失败'))
+    req.onerror = () => reject(req.error ?? new Error(tr('storage.read')))
   })
 }
 
@@ -79,7 +80,7 @@ export async function getConversations(ids: string[]): Promise<Conversation[]> {
         new Promise<Conversation | undefined>((resolve, reject) => {
           const req = store.get(id)
           req.onsuccess = () => resolve(req.result as Conversation | undefined)
-          req.onerror = () => reject(req.error ?? new Error('读取失败'))
+          req.onerror = () => reject(req.error ?? new Error(tr('storage.read')))
         }),
     ),
   )

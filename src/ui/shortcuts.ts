@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import type { Key } from '@/lib/i18n'
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -15,13 +16,13 @@ export interface ShortcutHandlers {
 }
 
 /** 设置面板里列出来的快捷键 —— 和下面的实现放在一处，改一个不会忘了另一个 */
-export const SHORTCUTS: { keys: string; what: string }[] = [
-  { keys: `${modKey}K`, what: '搜索会话' },
-  { keys: `${modKey}${isMac ? '⇧' : 'Shift+'}O`, what: '新对话' },
-  { keys: `${modKey}${isMac ? '⇧' : 'Shift+'}S`, what: '收起 / 展开侧边栏' },
-  { keys: `${modKey},`, what: '设置与数据' },
-  { keys: '/', what: '跳到输入框' },
-  { keys: 'Esc', what: '停止生成' },
+export const SHORTCUTS: { keys: string; what: Key }[] = [
+  { keys: `${modKey}K`, what: 'shortcut.search' },
+  { keys: `${modKey}${isMac ? '⇧' : 'Shift+'}O`, what: 'shortcut.newChat' },
+  { keys: `${modKey}${isMac ? '⇧' : 'Shift+'}S`, what: 'shortcut.sidebar' },
+  { keys: `${modKey},`, what: 'shortcut.settings' },
+  { keys: '/', what: 'shortcut.composer' },
+  { keys: 'Esc', what: 'shortcut.stop' },
 ]
 
 export function useGlobalShortcuts(handlers: ShortcutHandlers): void {

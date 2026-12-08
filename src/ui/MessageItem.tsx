@@ -7,6 +7,8 @@ import { CopyMenu } from './CopyMenu'
 import { Markdown } from './Markdown'
 import { ReasoningPanel } from './ReasoningPanel'
 import { ToolCard } from './ToolCard'
+import { useT } from './useT'
+import type { Key } from '@/lib/i18n'
 
 interface Props {
   message: Message
@@ -17,19 +19,10 @@ interface Props {
 }
 
 /** 截断的三种来由，各自怎么解释 —— 别让半个回答装作完整回答。 */
-const TRUNCATION_NOTE: Record<TruncationKind, { title: string; detail: string }> = {
-  length: {
-    title: '输出被截断',
-    detail: '达到了长度上限（max_tokens）。思考和正文共用这一个预算 —— 想太久，正文就被挤没了。',
-  },
-  stream: {
-    title: '连接中断',
-    detail: '流提前断了，没收到结束标记 —— 下面这段可能不完整。',
-  },
-  'content-filter': {
-    title: '内容被过滤',
-    detail: '上游的过滤器把这一段截掉了。',
-  },
+const TRUNCATION_NOTE: Record<TruncationKind, { title: Key; detail: Key }> = {
+  length: { title: 'msg.truncLengthTitle', detail: 'msg.truncLengthDetail' },
+  stream: { title: 'msg.truncStreamTitle', detail: 'msg.truncStreamDetail' },
+  'content-filter': { title: 'msg.truncFilterTitle', detail: 'msg.truncFilterDetail' },
 }
 
 /**
@@ -39,6 +32,7 @@ const TRUNCATION_NOTE: Record<TruncationKind, { title: string; detail: string }>
  * 比让人盯着一句报错猜强。
  */
 function QueueNotice({ notice }: { notice: RetryNotice }): React.ReactElement {
+  const t = useT()
   const [left, setLeft] = useState(() =>
     Math.max(0, Math.round((notice.at - Date.now()) / 1000)),
   )
@@ -59,8 +53,8 @@ function QueueNotice({ notice }: { notice: RetryNotice }): React.ReactElement {
         <div className="font-medium">{notice.message}</div>
         <div className="mt-1 opacity-90">
           {left > 0
-            ? `${left} 秒后自动重试（第 ${notice.attempt}/${notice.max} 次）`
-            : `马上重试（第 ${notice.attempt}/${notice.max} 次）`}
+            ? t('msg.retryIn', { s: left, n: notice.attempt, max: notice.max })
+            : t('msg.retryNow', { n: notice.attempt, max: notice.max })}
         </div>
       </div>
     </div>
@@ -73,6 +67,7 @@ export function MessageItem({
   onRegenerate,
   onEdit,
 }: Props): React.ReactElement {
+  const t = useT()
   const [copied, setCopied] = useState(false)
 
   const onCopyQuestion = async (): Promise<void> => {
@@ -95,8 +90,8 @@ export function MessageItem({
             type="button"
             className="btn btn-ghost btn-icon"
             onClick={() => onEdit(message)}
-            aria-label="编辑问题"
-            title="编辑问题（重写这一轮）"
+            aria-label={t('msg.edit')}
+            title={t('msg.editTitle')}
           >
             <PencilSimple size={15} weight="bold" />
           </button>
@@ -104,8 +99,8 @@ export function MessageItem({
             type="button"
             className="btn btn-ghost btn-icon"
             onClick={() => void onCopyQuestion()}
-            aria-label={copied ? '已复制' : '复制问题'}
-            title={copied ? '已复制' : '复制问题'}
+            aria-label={copied ? t('common.copied') : t('msg.copyQuestion')}
+            title={copied ? t('common.copied') : t('msg.copyQuestion')}
           >
             {copied ? <Check size={15} weight="bold" /> : <Copy size={15} weight="bold" />}
           </button>
@@ -148,8 +143,8 @@ export function MessageItem({
         <div className="flex items-start gap-2 rounded-md border border-red-soft bg-red-soft/40 px-3 py-2.5 text-[13px] text-red-ink">
           <WarningCircle size={16} weight="bold" className="mt-0.5 shrink-0" />
           <div className="min-w-0">
-            <div className="font-medium">请求失败</div>
-            <div className="mt-1 opacity-90">{message.error?.message ?? '未知错误'}</div>
+            <div className="font-medium">{t('msg.failed')}</div>
+            <div className="mt-1 opacity-90">{message.error?.message ?? t('msg.unknownError')}</div>
             {/* 上游原话 —— 人话看不懂的时候，翻这句 */}
             {message.error?.detail && (
               <div className="mt-1 break-words font-mono text-[11px] opacity-70">
@@ -163,7 +158,7 @@ export function MessageItem({
       ) : empty && streaming ? (
         <div className="msg-waiting flex items-center gap-2 text-[13px] text-muted">
           <span className="msg-waiting__dot inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-muted" />
-          等待响应…
+          {t('msg.waiting')}
         </div>
       ) : (
         <div className={streaming ? 'msg-body caret' : 'msg-body'}>
@@ -175,26 +170,26 @@ export function MessageItem({
         <div className="mt-3 flex items-start gap-2 rounded-md border border-yellow-soft bg-yellow-soft/50 px-3 py-2.5 text-[13px] text-yellow-ink">
           <WarningCircle size={16} weight="bold" className="mt-0.5 shrink-0" />
           <div>
-            <div className="font-medium">{note.title}</div>
-            <div className="mt-1 opacity-90">{note.detail}</div>
+            <div className="font-medium">{t(note.title)}</div>
+            <div className="mt-1 opacity-90">{t(note.detail)}</div>
           </div>
         </div>
       )}
 
       {message.status === 'aborted' && (
-        <div className="mt-2 text-[12px] text-muted">（已手动停止生成）</div>
+        <div className="mt-2 text-[12px] text-muted">{t('msg.stopped')}</div>
       )}
 
       {!streaming && message.content.trim() && (
         <div className="msg-actions mt-3 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
           {/* 直接复制（纯文本）+ 复制为 Markdown */}
-          <CopyMenu text={markdownToText(message.content)} markdown={message.content} label="复制回答" />
+          <CopyMenu text={markdownToText(message.content)} markdown={message.content} label={t('msg.copyAnswer')} />
           <button
             type="button"
             className="btn btn-ghost btn-icon"
             onClick={onRegenerate}
-            aria-label="重新生成"
-            title="重新生成"
+            aria-label={t('msg.regenerate')}
+            title={t('msg.regenerate')}
           >
             <ArrowClockwise size={15} weight="bold" />
           </button>

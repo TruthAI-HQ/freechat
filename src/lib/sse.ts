@@ -9,6 +9,7 @@
  *   b) 一帧折成多行（标准 SSE 允许 data 字段折行）→ 用「能否解析成完整 JSON」判断
  */
 import { ApiError } from './api'
+import { tr } from './i18n'
 
 /**
  * 一段文本是不是**完整**的 JSON。
@@ -31,7 +32,7 @@ function isCompleteJson(s: string): boolean {
  */
 export async function* readSSE(res: Response): AsyncGenerator<string> {
   if (!res.body) {
-    throw new ApiError('响应没有 body —— 多半是中间层把流缓冲掉了', 'parse')
+    throw new ApiError(tr('api.noBody'), 'parse')
   }
 
   const reader = res.body.getReader()

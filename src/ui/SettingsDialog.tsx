@@ -7,7 +7,9 @@ import { requestPersist, storageInfo, type StorageInfo } from '@/lib/db'
 import { backupFileName, download, formatBytes, makeBackup, parseBackup } from '@/lib/export'
 import { clearDrafts } from '@/lib/storage'
 import type { FontSize, SendKey, ThemeMode, UiStyle } from '@/state/types'
+import type { Lang } from '@/lib/i18n'
 import { SHORTCUTS, modKey } from './shortcuts'
+import { useT } from './useT'
 
 /** 自定义指令的长度上限 —— 它每一轮都会发给模型，太长就是在烧上下文 */
 const MAX_INSTRUCTIONS = 2000
@@ -70,6 +72,7 @@ export function SettingsDialog(): React.ReactElement | null {
   const importConversations = useApp((s) => s.importConversations)
   const clearConversations = useApp((s) => s.clearConversations)
   const pushToast = useApp((s) => s.pushToast)
+  const t = useT()
 
   const [info, setInfo] = useState<StorageInfo | null>(null)
   const [instructions, setInstructions] = useState(settings.instructions)
@@ -109,7 +112,7 @@ export function SettingsDialog(): React.ReactElement | null {
     const v = instructions.slice(0, MAX_INSTRUCTIONS)
     if (v !== settings.instructions) {
       updateSettings({ instructions: v })
-      pushToast({ text: v.trim() ? '自定义指令已保存，下一条消息起生效' : '自定义指令已清空', tone: 'ok' })
+      pushToast({ text: t(v.trim() ? 'settings.instructionsSaved' : 'settings.instructionsCleared'), tone: 'ok' })
     }
   }
 
@@ -118,7 +121,7 @@ export function SettingsDialog(): React.ReactElement | null {
     const s = useApp.getState()
     const backup = makeBackup(s.conversations, s.settings)
     download(backupFileName(), JSON.stringify(backup, null, 1), 'application/json')
-    pushToast({ text: `已导出 ${backup.conversations.length} 段会话`, tone: 'ok' })
+    pushToast({ text: t('settings.exported', { n: backup.conversations.length }), tone: 'ok' })
   }
 
   const onImport = async (files: FileList | null): Promise<void> => {
@@ -128,14 +131,14 @@ export function SettingsDialog(): React.ReactElement | null {
       const { conversations: list, skipped } = parseBackup(await file.text())
       await flushPending()
       const { added, updated } = importConversations(list)
-      const parts = [`新增 ${added} 段`, `更新 ${updated} 段`]
+      const parts = [t('settings.importAdded', { n: added }), t('settings.importUpdated', { n: updated })]
       const same = list.length - added - updated
-      if (same > 0) parts.push(`${same} 段已是最新`)
-      if (skipped) parts.push(`${skipped} 条格式不对跳过了`)
-      pushToast({ text: `导入完成：${parts.join('，')}`, tone: 'ok' })
+      if (same > 0) parts.push(t('settings.importSame', { n: same }))
+      if (skipped) parts.push(t('settings.importSkipped', { n: skipped }))
+      pushToast({ text: t('settings.imported', { parts: parts.join(' · ') }), tone: 'ok' })
       refreshInfo()
     } catch (err) {
-      pushToast({ text: `导入失败：${err instanceof Error ? err.message : String(err)}`, tone: 'error' })
+      pushToast({ text: t('settings.importFailed', { msg: err instanceof Error ? err.message : String(err) }), tone: 'error' })
     }
   }
 
@@ -148,14 +151,14 @@ export function SettingsDialog(): React.ReactElement | null {
     clearConversations()
     clearDrafts()
     setConfirmClear(false)
-    pushToast({ text: '本地会话已全部清空', tone: 'ok' })
+    pushToast({ text: t('settings.cleared'), tone: 'ok' })
     window.setTimeout(refreshInfo, 800)
   }
 
   const onPersist = async (): Promise<void> => {
     const ok = await requestPersist()
     pushToast({
-      text: ok ? '已开启持久存储：浏览器清理空间时不会动这里的会话' : '浏览器没有批准（常用一段时间、或把站点加入书签 / 安装为应用后再试）',
+      text: t(ok ? 'settings.persistOk' : 'settings.persistFail'),
       tone: ok ? 'ok' : 'warn',
     })
     refreshInfo()
@@ -168,17 +171,17 @@ export function SettingsDialog(): React.ReactElement | null {
         className="dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="设置与数据"
+        aria-label={t('common.settings')}
         tabIndex={-1}
       >
         <div className="dialog__head">
-          <h2 className="font-serif text-[18px] tracking-[-0.01em] text-ink">设置与数据</h2>
+          <h2 className="font-serif text-[18px] tracking-[-0.01em] text-ink">{t('common.settings')}</h2>
           <button
             type="button"
             className="btn btn-ghost btn-icon"
             onClick={() => setOpen(false)}
-            aria-label="关闭"
-            title="关闭（Esc）"
+            aria-label={t('common.close')}
+            title={t('common.closeEsc')}
           >
             <X size={16} weight="bold" />
           </button>
@@ -186,48 +189,65 @@ export function SettingsDialog(): React.ReactElement | null {
 
         <div className="dialog__body">
           <section>
-            <h3 className="settings-h">外观</h3>
-            <Row title="界面风格" hint={settings.uiStyle === 'web' ? '原来的样子' : '仿 Claude Code 的命令行界面'}>
-              <Segmented<UiStyle>
-                label="界面风格"
-                value={settings.uiStyle}
-                onChange={(uiStyle) => updateSettings({ uiStyle })}
+            <h3 className="settings-h">{t('settings.appearance')}</h3>
+            <Row
+              title={t('settings.language')}
+              hint={t('settings.languageHint')}
+            >
+              <Segmented<Lang>
+                label={t('settings.language')}
+                value={settings.language}
+                onChange={(language) => updateSettings({ language })}
                 options={[
-                  { value: 'web', label: '默认' },
-                  { value: 'terminal', label: '命令行' },
-                ]}
-              />
-            </Row>
-            <Row title="主题">
-              <Segmented<ThemeMode>
-                label="主题"
-                value={settings.theme}
-                onChange={(theme) => updateSettings({ theme })}
-                options={[
-                  { value: 'light', label: '浅色' },
-                  { value: 'dark', label: '深色' },
-                  { value: 'system', label: '跟随系统' },
-                ]}
-              />
-            </Row>
-            <Row title="字号" hint="对话正文的大小">
-              <Segmented<FontSize>
-                label="字号"
-                value={settings.fontSize}
-                onChange={(fontSize) => updateSettings({ fontSize })}
-                options={[
-                  { value: 'sm', label: '小' },
-                  { value: 'md', label: '中' },
-                  { value: 'lg', label: '大' },
+                  { value: 'en', label: t('common.english') },
+                  { value: 'zh', label: t('common.chinese') },
                 ]}
               />
             </Row>
             <Row
-              title="发送方式"
-              hint={settings.sendKey === 'enter' ? 'Shift+Enter 换行' : 'Enter 换行'}
+              title={t('settings.uiStyle')}
+              hint={t(settings.uiStyle === 'web' ? 'settings.uiStyleWebHint' : 'settings.uiStyleTerminalHint')}
+            >
+              <Segmented<UiStyle>
+                label={t('settings.uiStyle')}
+                value={settings.uiStyle}
+                onChange={(uiStyle) => updateSettings({ uiStyle })}
+                options={[
+                  { value: 'web', label: t('settings.uiStyleWeb') },
+                  { value: 'terminal', label: t('settings.uiStyleTerminal') },
+                ]}
+              />
+            </Row>
+            <Row title={t('settings.theme')}>
+              <Segmented<ThemeMode>
+                label={t('settings.theme')}
+                value={settings.theme}
+                onChange={(theme) => updateSettings({ theme })}
+                options={[
+                  { value: 'light', label: t('settings.themeLight') },
+                  { value: 'dark', label: t('settings.themeDark') },
+                  { value: 'system', label: t('settings.themeSystem') },
+                ]}
+              />
+            </Row>
+            <Row title={t('settings.fontSize')} hint={t('settings.fontSizeHint')}>
+              <Segmented<FontSize>
+                label={t('settings.fontSize')}
+                value={settings.fontSize}
+                onChange={(fontSize) => updateSettings({ fontSize })}
+                options={[
+                  { value: 'sm', label: t('settings.fontSm') },
+                  { value: 'md', label: t('settings.fontMd') },
+                  { value: 'lg', label: t('settings.fontLg') },
+                ]}
+              />
+            </Row>
+            <Row
+              title={t('settings.sendKey')}
+              hint={t(settings.sendKey === 'enter' ? 'settings.sendKeyHintEnter' : 'settings.sendKeyHintMod')}
             >
               <Segmented<SendKey>
-                label="发送方式"
+                label={t('settings.sendKey')}
                 value={settings.sendKey}
                 onChange={(sendKey) => updateSettings({ sendKey })}
                 options={[
@@ -239,21 +259,19 @@ export function SettingsDialog(): React.ReactElement | null {
           </section>
 
           <section>
-            <h3 className="settings-h">自定义指令</h3>
-            <p className="mb-2 text-[12px] leading-[1.6] text-muted">
-              每一轮对话都会带上这段话，比如「回答用简体中文，先给结论再解释」「我是前端工程师，代码用 TypeScript」。
-            </p>
+            <h3 className="settings-h">{t('settings.instructions')}</h3>
+            <p className="mb-2 text-[12px] leading-[1.6] text-muted">{t('settings.instructionsHint')}</p>
             <textarea
               value={instructions}
               onChange={(e) => setInstructions(e.target.value.slice(0, MAX_INSTRUCTIONS))}
               onBlur={commitInstructions}
               rows={4}
-              placeholder="留空就是不加"
+              placeholder={t('settings.instructionsPlaceholder')}
               className="settings-textarea"
-              aria-label="自定义指令"
+              aria-label={t('settings.instructionsAria')}
             />
             <div className="mt-1 flex items-center justify-between text-[11px] text-faint">
-              <span>离开输入框时自动保存</span>
+              <span>{t('settings.instructionsSavedHint')}</span>
               <span>
                 {instructions.length} / {MAX_INSTRUCTIONS}
               </span>
@@ -261,16 +279,19 @@ export function SettingsDialog(): React.ReactElement | null {
           </section>
 
           <section>
-            <h3 className="settings-h">数据</h3>
-            <p className="mb-2 text-[12px] leading-[1.6] text-muted">
-              聊天记录只保存在这个浏览器里（IndexedDB）。发出的消息会经过服务器交给模型生成回答，服务器不保存聊天内容，只记每次请求的时间、模型、token 数和耗时，用于排查故障。换设备或清理浏览器数据之前，先导出一份备份。
-            </p>
+            <h3 className="settings-h">{t('settings.data')}</h3>
+            <p className="mb-2 text-[12px] leading-[1.6] text-muted">{t('settings.dataHint')}</p>
             <div className="storage-meter">
               <HardDrives size={16} weight="bold" className="shrink-0 text-muted" />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] text-ink">
-                  {saved.length} 段会话 · 已用 {formatBytes(info?.usage ?? null)}
-                  {info?.quota ? <span className="text-muted">（上限约 {formatBytes(info.quota)}）</span> : null}
+                  {t('settings.storageUsage', {
+                    n: saved.length,
+                    used: formatBytes(info?.usage ?? null),
+                  })}
+                  {info?.quota ? (
+                    <span className="text-muted">{t('settings.storageQuota', { quota: formatBytes(info.quota) })}</span>
+                  ) : null}
                 </div>
                 {info?.usage != null && info.quota ? (
                   <div className="storage-meter__bar" aria-hidden="true">
@@ -279,20 +300,20 @@ export function SettingsDialog(): React.ReactElement | null {
                 ) : null}
                 <div className="mt-1 text-[12px] text-muted">
                   {info?.persisted
-                    ? '持久存储已开启：浏览器清理空间时不会删除这里的会话。'
+                    ? t('settings.persistOn')
                     : info?.persisted === false
-                      ? '未开启持久存储：磁盘空间紧张时，浏览器可能自动清理这里的数据。'
-                      : '这个浏览器不报告存储状态。'}
+                      ? t('settings.persistOff')
+                      : t('settings.persistUnknown')}
                 </div>
               </div>
               {info?.persisted === false && (
                 <button type="button" className="btn btn-ghost h-8 shrink-0 px-2.5 text-[12.5px]" onClick={() => void onPersist()}>
-                  申请持久存储
+                  {t('settings.requestPersist')}
                 </button>
               )}
             </div>
 
-            <Row title="导出时带上思考过程" hint="单段会话导出为 Markdown 时，把模型的思考过程放进可折叠块">
+            <Row title={t('settings.exportReasoning')} hint={t('settings.exportReasoningHint')}>
               <button
                 type="button"
                 role="switch"
@@ -307,11 +328,11 @@ export function SettingsDialog(): React.ReactElement | null {
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" className="btn btn-ghost settings-btn" onClick={() => void onExport()}>
                 <DownloadSimple size={14} weight="bold" />
-                导出全部（JSON）
+                {t('settings.exportAll')}
               </button>
               <button type="button" className="btn btn-ghost settings-btn" onClick={() => fileRef.current?.click()}>
                 <UploadSimple size={14} weight="bold" />
-                从备份导入
+                {t('settings.import')}
               </button>
               <input
                 ref={fileRef}
@@ -329,17 +350,17 @@ export function SettingsDialog(): React.ReactElement | null {
                 onClick={() => void onClear()}
               >
                 <Trash size={14} weight="bold" />
-                {confirmClear ? '再点一次，确认清空' : '清空全部会话'}
+                {t(confirmClear ? 'settings.clearConfirm' : 'settings.clearAll')}
               </button>
             </div>
           </section>
 
           <section>
-            <h3 className="settings-h">快捷键</h3>
+            <h3 className="settings-h">{t('settings.shortcuts')}</h3>
             <dl className="shortcut-list">
               {SHORTCUTS.map((s) => (
                 <div key={s.keys}>
-                  <dt>{s.what}</dt>
+                  <dt>{t(s.what)}</dt>
                   <dd>
                     <kbd className="kbd">{s.keys}</kbd>
                   </dd>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Brain, CaretDown, CaretRight, Check } from '@phosphor-icons/react'
+import { useT } from './useT'
 
 interface Props {
   /** 思考正文 —— 流式追加，从底部进来 */
@@ -22,12 +23,13 @@ function secs(ms: number): string {
  * 别把那一屏长文本拖进每秒十次的渲染里。
  */
 function LiveSeconds({ since }: { since: number }): React.ReactElement {
+  const t = useT()
   const [ms, setMs] = useState(0)
   useEffect(() => {
     const t = window.setInterval(() => setMs(performance.now() - since), 100)
     return () => window.clearInterval(t)
   }, [since])
-  return <>{secs(ms)} 秒</>
+  return <>{t('reasoning.seconds', { s: secs(ms) })}</>
 }
 
 /**
@@ -47,6 +49,7 @@ export function ReasoningPanel({
   thinking,
   elapsedMs,
 }: Props): React.ReactElement | null {
+  const t = useT()
   // 展开态：思考时默认展开（要看着它一行行往上滚），想完了自动收成一行摘要
   const [open, setOpen] = useState(thinking)
   /** 用户上滑了 ⇒ 暂停粘底 */
@@ -157,10 +160,10 @@ export function ReasoningPanel({
   if (!text.trim()) return null
 
   const label = thinking
-    ? '思考中'
+    ? t('reasoning.thinking')
     : elapsedMs !== undefined
-      ? `已思考 ${secs(elapsedMs)} 秒`
-      : '思考过程'
+      ? t('reasoning.thought', { s: secs(elapsedMs) })
+      : t('reasoning.title')
 
   return (
     <div className="reasoning">
@@ -179,7 +182,7 @@ export function ReasoningPanel({
         <span className="tabular-nums">
           {thinking ? (
             <>
-              思考中 <LiveSeconds since={bornAtRef.current} />
+              {t('reasoning.thinking')} <LiveSeconds since={bornAtRef.current} />
             </>
           ) : (
             label
@@ -205,7 +208,7 @@ export function ReasoningPanel({
         </div>
         {open && paused && (
           <button type="button" className="reasoning__jump" onClick={jumpToLatest}>
-            回到最新
+            {t('reasoning.latest')}
           </button>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChatCircleText, DotsThree, GearSix, MagnifyingGlass, Moon, Plus, PushPin, Sun, TerminalWindow, X } from '@phosphor-icons/react'
+import { ChatCircleText, DotsThree, GearSix, MagnifyingGlass, Moon, Plus, PushPin, Sun, TerminalWindow, Translate, X } from '@phosphor-icons/react'
 import { useApp } from '@/state/store'
 import { formatTime, groupOf, type DateGroup } from '@/lib/date'
 import { conversationToMarkdown, download, safeFileName } from '@/lib/export'
@@ -8,6 +8,7 @@ import { resolveTheme } from '@/lib/theme'
 import { MAX_TITLE_LEN } from '@/lib/title'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { modKey } from './shortcuts'
+import { useT } from './useT'
 
 interface Props {
   open: boolean
@@ -15,7 +16,15 @@ interface Props {
 }
 
 /** 分组顺序固定 —— 不按字母排，读者习惯的是「最近的在最上面」 */
-const GROUPS: DateGroup[] = ['今天', '昨天', '本周', '更早']
+const GROUPS: DateGroup[] = ['today', 'yesterday', 'thisWeek', 'earlier']
+
+/** 分组 id → 界面语言里的标签 */
+const GROUP_KEY = {
+  today: 'date.today',
+  yesterday: 'date.yesterday',
+  thisWeek: 'date.thisWeek',
+  earlier: 'date.earlier',
+} as const
 
 interface MenuState {
   x: number
@@ -38,6 +47,7 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
   const setSettingsOpen = useApp((s) => s.setSettingsOpen)
   const searchFocusTick = useApp((s) => s.searchFocusTick)
   const pushToast = useApp((s) => s.pushToast)
+  const t = useT()
 
   /** 搜索词 —— 有词的时候列表换成搜索结果 */
   const [query, setQuery] = useState('')
@@ -108,20 +118,20 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
     const conv = conversations.find((c) => c.id === id)
     if (!conv) return []
     return [
-      { label: '重命名', onSelect: () => startRename(id, conv.title) },
-      { label: conv.pinned ? '取消置顶' : '置顶', onSelect: () => togglePin(id) },
+      { label: t('sidebar.menuRename'), onSelect: () => startRename(id, conv.title) },
+      { label: t(conv.pinned ? 'sidebar.menuUnpin' : 'sidebar.menuPin'), onSelect: () => togglePin(id) },
       {
-        label: '导出为 Markdown',
+        label: t('sidebar.menuExport'),
         onSelect: () => {
           download(
             `${safeFileName(conv.title)}.md`,
             conversationToMarkdown(conv, settings.exportReasoning),
             'text/markdown',
           )
-          pushToast({ text: '已导出这段会话', tone: 'ok' })
+          pushToast({ text: t('sidebar.exported'), tone: 'ok' })
         },
       },
-      { label: '删除', onSelect: () => deleteConversation(id), danger: true },
+      { label: t('sidebar.menuDelete'), onSelect: () => deleteConversation(id), danger: true },
     ]
   }
 
@@ -154,8 +164,8 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
               if (e.key === 'Escape') setRenamingId(null)
             }}
             className="min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 py-1.5 text-[13px] text-ink outline-none"
-            aria-label="会话名称"
-            placeholder="给这段会话起个名字"
+            aria-label={t('sidebar.renameAria')}
+            placeholder={t('sidebar.renamePlaceholder')}
           />
         ) : (
           <button
@@ -170,11 +180,11 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
             ].join(' ')}
           >
             {c.pinned && (
-              <PushPin size={11} weight="fill" className="shrink-0 text-muted" aria-label="已置顶" />
+              <PushPin size={11} weight="fill" className="shrink-0 text-muted" aria-label={t('sidebar.pinned')} />
             )}
             {/* 名字太长就在这儿收成「…」—— 完整名字挂在 title 上 */}
-            <span className="min-w-0 flex-1 truncate" title={c.title || '未命名会话'}>
-              {c.title || '未命名会话'}
+            <span className="min-w-0 flex-1 truncate" title={c.title || t('common.untitled')}>
+              {c.title || t('common.untitled')}
             </span>
           </button>
         )}
@@ -192,8 +202,8 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
               const r = e.currentTarget.getBoundingClientRect()
               setMenu({ x: r.right - 160, y: r.bottom + 4, id: c.id })
             }}
-            aria-label="更多操作"
-            title="更多操作"
+            aria-label={t('common.more')}
+            title={t('common.more')}
           >
             <DotsThree size={14} weight="bold" />
           </button>
@@ -225,7 +235,7 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
               <span className="sidebar__new-icon">
                 <Plus size={15} weight="bold" />
               </span>
-              新对话
+              {t('common.newChat')}
             </button>
             <label className="sidebar-search mt-2">
               <MagnifyingGlass size={13} weight="bold" className="shrink-0 text-faint" />
@@ -242,8 +252,8 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
                     onSelect(hits[0].conv.id)
                   }
                 }}
-                placeholder="搜索会话"
-                aria-label="搜索会话"
+                placeholder={t('sidebar.searchPlaceholder')}
+                aria-label={t('sidebar.searchPlaceholder')}
                 className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint"
               />
               {query ? (
@@ -251,7 +261,7 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
                   type="button"
                   className="shrink-0 rounded-xs p-0.5 text-faint hover:text-ink"
                   onClick={() => setQuery('')}
-                  aria-label="清空搜索"
+                  aria-label={t('sidebar.clearSearch')}
                 >
                   <X size={11} weight="bold" />
                 </button>
@@ -263,12 +273,12 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
 
           <nav
             className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-3"
-            aria-label="会话列表"
+            aria-label={t('sidebar.list')}
           >
             {hits && (
               <div>
                 <div className="sidebar__group-label px-2 pb-1.5 text-[10px] uppercase tracking-[0.14em] text-faint">
-                  {hits.length ? `找到 ${hits.length} 段会话` : '没有找到'}
+                  {hits.length ? t('sidebar.results', { n: hits.length }) : t('sidebar.noResults')}
                 </div>
                 {hits.map((h) => (
                   <button
@@ -280,7 +290,7 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
                       h.conv.id === activeId ? 'bg-surface-2' : 'hover:bg-surface-2',
                     ].join(' ')}
                   >
-                    <span className="block truncate text-[13px] text-ink">{h.conv.title || '未命名会话'}</span>
+                    <span className="block truncate text-[13px] text-ink">{h.conv.title || t('common.untitled')}</span>
                     {h.snippet && (
                       <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-[1.5] text-muted">
                         {splitMarks(h.snippet, h.marks).map((p, i) =>
@@ -300,19 +310,19 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
             )}
 
             {!hits && !historyLoaded && (
-              <div className="px-2 py-1 text-[12px] text-faint">正在读取本地历史…</div>
+              <div className="px-2 py-1 text-[12px] text-faint">{t('sidebar.loadingHistory')}</div>
             )}
 
             {!hits && historyLoaded && pinned.length === 0 && groups.length === 0 && (
               <div className="px-2 py-1 text-[12px] leading-[1.6] text-faint">
-                还没有会话。聊过的内容只保存在这个浏览器里。
+                {t('sidebar.empty')}
               </div>
             )}
 
             {!hits && pinned.length > 0 && (
               <div className="mb-4 last:mb-0">
                 <div className="sidebar__group-label px-2 pb-1.5 text-[10px] uppercase tracking-[0.14em] text-faint">
-                  已置顶
+                  {t('sidebar.pinned')}
                 </div>
                 {pinned.map(renderRow)}
               </div>
@@ -321,7 +331,7 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
             {!hits && groups.map((group) => (
               <div key={group.name} className="mb-4 last:mb-0">
                 <div className="sidebar__group-label px-2 pb-1.5 text-[10px] uppercase tracking-[0.14em] text-faint">
-                  {group.name}
+                  {t(GROUP_KEY[group.name])}
                 </div>
 
                 {group.items.map(renderRow)}
@@ -337,18 +347,28 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
                 setSettingsOpen(true)
                 onClose()
               }}
-              title={`设置（${modKey},）`}
+              title={t('sidebar.settingsTitle', { mod: modKey })}
             >
               <GearSix size={15} weight="bold" />
-              设置与数据
+              {t('common.settings')}
             </button>
             <span className="ml-auto" />
             <button
               type="button"
+              className="btn btn-ghost h-8 gap-1 px-1.5 font-mono text-[11px] tracking-[-0.02em] text-muted hover:text-ink"
+              onClick={() => updateSettings({ language: settings.language === 'zh' ? 'en' : 'zh' })}
+              aria-label={t('common.languageSwitch')}
+              title={`${t('common.language')} · ${t('common.languageSwitch')}`}
+            >
+              <Translate size={15} weight="bold" />
+              {settings.language === 'zh' ? '中' : 'EN'}
+            </button>
+            <button
+              type="button"
               className="btn btn-ghost btn-icon"
               onClick={() => updateSettings({ uiStyle: settings.uiStyle === 'web' ? 'terminal' : 'web' })}
-              aria-label={settings.uiStyle === 'web' ? '切换到命令行风格' : '切换回默认风格'}
-              title={settings.uiStyle === 'web' ? '切换到命令行风格' : '切换回默认风格'}
+              aria-label={t(settings.uiStyle === 'web' ? 'sidebar.styleToTerminal' : 'sidebar.styleToWeb')}
+              title={t(settings.uiStyle === 'web' ? 'sidebar.styleToTerminal' : 'sidebar.styleToWeb')}
             >
               {settings.uiStyle === 'web' ? <TerminalWindow size={16} weight="bold" /> : <ChatCircleText size={16} weight="bold" />}
             </button>
@@ -356,8 +376,8 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
               type="button"
               className="btn btn-ghost btn-icon"
               onClick={toggleTheme}
-              aria-label={dark ? '切换到浅色主题' : '切换到深色主题'}
-              title={dark ? '切换到浅色主题' : '切换到深色主题'}
+              aria-label={t(dark ? 'sidebar.themeToLight' : 'sidebar.themeToDark')}
+              title={t(dark ? 'sidebar.themeToLight' : 'sidebar.themeToDark')}
             >
               {dark ? <Moon size={16} weight="bold" /> : <Sun size={16} weight="bold" />}
             </button>

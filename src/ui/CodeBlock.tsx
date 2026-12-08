@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import { Check, Copy } from '@phosphor-icons/react'
 import { highlightCode } from '@/lib/hljs'
 import { copyText } from '@/lib/clipboard'
+import { useT } from './useT'
 
 export function CodeBlock({ code, lang }: { code: string; lang: string }): React.ReactElement {
   const html = useMemo(() => highlightCode(code, lang), [code, lang])
   const [copied, setCopied] = useState(false)
+  const t = useT()
 
   const onCopy = async (): Promise<void> => {
     const ok = await copyText(code)
@@ -22,8 +24,8 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }): React
           type="button"
           className="btn btn-ghost btn-icon"
           onClick={onCopy}
-          aria-label={copied ? '已复制' : '复制代码'}
-          title={copied ? '已复制' : '复制代码'}
+          aria-label={copied ? t('common.copied') : t('code.copy')}
+          title={copied ? t('common.copied') : t('code.copy')}
         >
           {copied ? <Check size={15} weight="bold" /> : <Copy size={15} weight="bold" />}
         </button>

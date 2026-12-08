@@ -9,6 +9,7 @@ import {
   friendlyStreamError,
 } from './api'
 import { readSSE } from './sse'
+import { tr } from './i18n'
 import type { ToolDefinition } from './tools'
 
 export interface ChatChunk {
@@ -92,7 +93,7 @@ export async function runChat(p: ChatParams): Promise<ChatOutcome> {
   try {
     res = await postChat(body, p.signal)
   } catch (err) {
-    if ((err as Error)?.name === 'AbortError') throw new ApiError('已停止', 'abort')
+    if ((err as Error)?.name === 'AbortError') throw new ApiError(tr('api.stopped'), 'abort')
     throw new ApiError(describeConnectionError(err), 'network')
   }
 
@@ -123,7 +124,7 @@ export async function runChat(p: ChatParams): Promise<ChatOutcome> {
     const inline = (chunk as { type?: string; error?: { type?: string; code?: string; message?: string } })
       .error
     if (inline || (chunk as { type?: string }).type === 'error') {
-      const info = inline ?? { message: '上游在流里报了一个错' }
+      const info = inline ?? { message: tr('api.stream') }
       const { message, detail } = friendlyStreamError(info)
       throw new ApiError(message, 'http', 429, info.code, detail)
     }

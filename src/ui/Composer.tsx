@@ -5,6 +5,7 @@ import { EffortPicker } from './EffortPicker'
 import { formatSize, type Attachment } from '@/lib/attachments'
 import type { SendKey } from '@/state/types'
 import { isMac, modKey } from './shortcuts'
+import { useT } from './useT'
 
 interface Props {
   value: string
@@ -51,6 +52,7 @@ export function Composer({
   const imageRef = useRef<HTMLInputElement | null>(null)
   const [focused, setFocused] = useState(false)
   const terminal = useApp((s) => s.settings.uiStyle) === 'terminal'
+  const t = useT()
 
   // 自增高
   useEffect(() => {
@@ -97,15 +99,13 @@ export function Composer({
           {editing && (
             <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 text-[12px] text-muted">
               <PencilSimple size={12} weight="bold" className="shrink-0" />
-              <span className="min-w-0 flex-1 truncate">
-                正在改写这一轮 —— 发出去会替换掉它后面的全部对话
-              </span>
+              <span className="min-w-0 flex-1 truncate">{t('composer.editing')}</span>
               <button
                 type="button"
                 className="btn btn-ghost btn-icon shrink-0"
                 onClick={onCancelEdit}
-                aria-label="取消编辑"
-                title="取消编辑"
+                aria-label={t('composer.cancelEdit')}
+                title={t('composer.cancelEdit')}
               >
                 <X size={13} weight="bold" />
               </button>
@@ -133,19 +133,19 @@ export function Composer({
             rows={1}
             placeholder={
               streaming
-                ? '正在生成…'
+                ? t('composer.phStreaming')
                 : editing
-                  ? '改完直接发 —— 这一轮会被替换'
+                  ? t('composer.phEditing')
                   : terminal
-                    ? '试试「解释一下这段代码」'
+                    ? t('composer.phTerminal')
                     : coarse
-                      ? '说点什么…'
+                      ? t('composer.phShort')
                       : sendKey === 'mod-enter'
-                        ? `说点什么…（${modKey}Enter 发送，Enter 换行）`
-                        : '说点什么…（Enter 发送，Shift+Enter 换行）'
+                        ? t('composer.phModEnter', { mod: modKey })
+                        : t('composer.phEnter')
             }
             className="max-h-[220px] w-full resize-none bg-transparent px-3.5 py-3 text-[15px] leading-[1.7] text-ink outline-none placeholder:text-faint"
-            aria-label="输入消息"
+            aria-label={t('composer.inputAria')}
           />
           </div>
 
@@ -155,7 +155,7 @@ export function Composer({
                 <span
                   key={a.id}
                   className="inline-flex max-w-[220px] items-center gap-1 rounded-xs border border-line bg-surface-2 py-0.5 pl-2 pr-1 text-[11px] text-muted"
-                  title={`${a.original}\n模型看到的名字：${a.name}`}
+                  title={t('composer.attachmentTitle', { original: a.original, name: a.name })}
                 >
                   <span className="min-w-0 truncate">{a.original}</span>
                   <span className="shrink-0 text-faint">{formatSize(a.size)}</span>
@@ -163,8 +163,8 @@ export function Composer({
                     type="button"
                     className="shrink-0 rounded-xs p-0.5 text-faint transition-colors hover:text-ink"
                     onClick={() => onRemoveAttachment(a.id)}
-                    aria-label={`去掉 ${a.original}`}
-                    title="去掉"
+                    aria-label={t('composer.removeAttachment', { name: a.original })}
+                    title={t('composer.remove')}
                   >
                     <X size={10} weight="bold" />
                   </button>
@@ -190,8 +190,8 @@ export function Composer({
                 type="button"
                 className="btn btn-ghost btn-icon"
                 onClick={() => fileRef.current?.click()}
-                aria-label="添加附件"
-                title="添加附件（文本、PDF、Word、Excel、图片；也可以拖进来或粘贴）"
+                aria-label={t('composer.addFile')}
+                title={t('composer.addFileTitle')}
               >
                 <Paperclip size={15} weight="bold" />
               </button>
@@ -210,8 +210,8 @@ export function Composer({
                 type="button"
                 className="btn btn-ghost btn-icon"
                 onClick={() => imageRef.current?.click()}
-                aria-label="添加图片"
-                title="添加图片（相册或拍照；模型能直接看图）"
+                aria-label={t('composer.addImage')}
+                title={t('composer.addImageTitle')}
               >
                 <ImageIcon size={15} weight="bold" />
               </button>
@@ -225,33 +225,31 @@ export function Composer({
                 }`}
                 onClick={() => onToolsChange(!toolsEnabled)}
                 aria-pressed={toolsEnabled}
-                title="工具：搜索网页、抓网页、读附件、认字"
+                title={t('composer.toolsTitle')}
               >
                 <Wrench size={11} weight="bold" />
-                工具 · {toolsEnabled ? '开' : '关'}
+                {t(toolsEnabled ? 'composer.toolsOn' : 'composer.toolsOff')}
               </button>
             </div>
             {/* 终端风格才显示：按键提示，和开关在同一行 */}
             <div className="composer__hint">
               {streaming ? (
                 <span>
-                  <span className="term-ink">esc</span> 停止
+                  <span className="term-ink">esc</span> {t('composer.hintStop')}
                 </span>
               ) : sendKey === 'mod-enter' ? (
                 <span>
-                  <span className="term-ink">{modKey}⏎</span> 发送 · <span className="term-ink">⏎</span> 换行
+                  <span className="term-ink">{modKey}⏎</span> {t('composer.hintSendMod')}
                 </span>
               ) : (
                 <span>
-                  <span className="term-ink">⏎</span> 发送 · <span className="term-ink">⇧⏎</span> 换行
+                  <span className="term-ink">⏎</span> {t('composer.hintSend')}
                 </span>
               )}
-              <span className="composer__hint-more">
-                {' '}· <span className="term-ink">/</span> 聚焦 · <span className="term-ink">{modKey}K</span> 搜索
-              </span>
+              <span className="composer__hint-more">{t('composer.hintMore')}</span>
             </div>
             {streaming ? (
-              <button type="button" className="btn btn-icon composer__send" onClick={onStop} aria-label="停止生成">
+              <button type="button" className="btn btn-icon composer__send" onClick={onStop} aria-label={t('composer.stop')}>
                 <Stop size={16} weight="fill" />
               </button>
             ) : (
@@ -260,8 +258,8 @@ export function Composer({
                 className="btn btn-primary btn-icon composer__send"
                 onClick={onSend}
                 disabled={!value.trim()}
-                aria-label={editing ? '改写并发送' : '发送'}
-                title={editing ? '改写并发送' : '发送'}
+                aria-label={t(editing ? 'composer.sendEdit' : 'composer.send')}
+                title={t(editing ? 'composer.sendEdit' : 'composer.send')}
               >
                 <PaperPlaneRight size={16} weight="fill" />
               </button>

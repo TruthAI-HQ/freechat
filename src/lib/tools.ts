@@ -13,6 +13,7 @@
 
 import { endpoint } from './api'
 import { findAttachment, listAttachments, type Attachment } from './attachments'
+import { tr } from './i18n'
 import type { WireToolCall } from '@/state/types'
 
 /** 发给上游的工具定义（协议里的形状） */
@@ -49,7 +50,7 @@ interface Tool extends ToolDefinition {
 async function callProxy(path: string, init?: RequestInit): Promise<Record<string, unknown>> {
   const res = await fetch(`${endpoint()}${path}`, init)
   if (!res.ok) {
-    throw new Error(`工具接口回了 HTTP ${res.status}`)
+    throw new Error(`${tr('tool.badResponse')} ${res.status}`)
   }
   const json = (await res.json()) as Record<string, unknown>
   return json
@@ -70,7 +71,7 @@ async function postFile(
   extra: Record<string, string> = {},
 ): Promise<Record<string, unknown>> {
   const blob = attachment.blob
-  if (!blob) throw new Error('这个附件没有内容')
+  if (!blob) throw new Error(tr('tool.emptyAttachment'))
   const params = new URLSearchParams({ filename: attachment.name, ...extra })
   return callProxy(`${path}?${params.toString()}`, {
     method: 'POST',
@@ -114,14 +115,14 @@ const webSearch: Tool = {
   },
   async run(args) {
     const query = String(args.query ?? '').trim()
-    if (!query) return { ok: false, content: '没有搜索词。', summary: '没有搜索词' }
+    if (!query) return { ok: false, content: '没有搜索词。', summary: tr('tool.noQuery') }
     const data = await callProxy(`/tools/search?q=${encodeURIComponent(query)}`)
     if (data.ok !== true) {
-      return failure('搜不了：', data, '搜不了')
+      return failure('搜不了：', data, tr('tool.noSearch'))
     }
     const results = (data.results as { title: string; url: string; snippet: string }[]) ?? []
     if (!results.length) {
-      return { ok: false, content: '搜了，但一条结果都没有。', summary: '没有结果' }
+      return { ok: false, content: '搜了，但一条结果都没有。', summary: tr('tool.noResults') }
     }
     const body = results
       .map((r, i) => `${i + 1}. ${r.title}\n${r.url}\n${r.snippet}`)
@@ -129,7 +130,7 @@ const webSearch: Tool = {
     return {
       ok: true,
       content: `搜索「${query}」的结果（来自 ${String(data.source ?? '搜索')}）：\n\n${body}`,
-      summary: `${results.length} 条结果`,
+      summary: tr('tool.nResults', { n: results.length }),
     }
   },
 }
@@ -151,17 +152,17 @@ const webFetch: Tool = {
   },
   async run(args) {
     const url = String(args.url ?? '').trim()
-    if (!url) return { ok: false, content: '没有网址。', summary: '没有网址' }
+    if (!url) return { ok: false, content: '没有网址。', summary: tr('tool.noUrl') }
     const data = await callProxy(`/tools/fetch?url=${encodeURIComponent(url)}`)
     if (data.ok !== true) {
-      return failure('抓不到：', data, '抓不到')
+      return failure('抓不到：', data, tr('tool.noFetch'))
     }
     const text = String(data.text ?? '')
     const title = String(data.title ?? '')
     return {
       ok: true,
       content: `网址：${url}${title ? `\n标题：${title}` : ''}\n\n${text}`,
-      summary: `${text.length} 字`,
+      summary: tr('tool.nChars', { n: text.length }),
     }
   },
 }
@@ -188,7 +189,7 @@ const readFile: Tool = {
     const path = String(args.path ?? '').trim()
     const offset = Math.max(0, Number(args.offset ?? 0) || 0)
     const limit = Math.max(1, Number(args.limit ?? 400) || 400)
-    if (!path) return { ok: false, content: '没有文件名。', summary: '没有文件名' }
+    if (!path) return { ok: false, content: '没有文件名。', summary: tr('tool.noPath') }
 
     const attachment = findAttachment(path)
     if (!attachment) {
@@ -196,7 +197,7 @@ const readFile: Tool = {
       return {
         ok: false,
         content: `附件里没有「${path}」${names}。刷新页面后附件就没了。`,
-        summary: '没有这个文件',
+        summary: tr('tool.noSuchFile'),
       }
     }
 
@@ -206,7 +207,7 @@ const readFile: Tool = {
       return {
         ok: true,
         content: `文件 ${attachment.name}\n${numberedLines(text, offset, limit)}`,
-        summary: `${Math.min(limit, text.split('\n').length - offset)} 行`,
+        summary: tr('tool.nLines', { n: Math.min(limit, text.split('\n').length - offset) }),
       }
     }
 
@@ -217,14 +218,14 @@ const readFile: Tool = {
         return {
           ok: false,
           content: `认不出这张图：${String(data.error ?? '不知道什么原因')}`,
-          summary: '认字失败',
+          summary: tr('tool.ocrFailed'),
         }
       }
       const text = String(data.text ?? '')
       return {
         ok: true,
         content: `图片 ${attachment.name} 里的文字：\n${text}`,
-        summary: text ? `${text.length} 字` : '没认出字',
+        summary: text ? tr('tool.nChars', { n: text.length }) : tr('tool.noText'),
       }
     }
 
@@ -234,7 +235,7 @@ const readFile: Tool = {
       limit: String(limit),
     })
     if (data.ok !== true) {
-      return failure('读不了这个文件：', data, '读不了')
+      return failure('读不了这个文件：', data, tr('tool.unreadable'))
     }
     const text = String(data.text ?? '')
     const total = Number(data.total ?? text.length)
@@ -243,7 +244,7 @@ const readFile: Tool = {
     return {
       ok: true,
       content: `文件 ${attachment.name}（共 ${total} 字，读了第 ${offset + 1}–${offset + text.length} 字）：\n${text}${note}${more}`,
-      summary: `${text.length} 字`,
+      summary: tr('tool.nChars', { n: text.length }),
     }
   },
 }
@@ -273,43 +274,43 @@ const ocr: Tool = {
         return {
           ok: false,
           content: `认不出这张图：${String(data.error ?? '不知道什么原因')}`,
-          summary: '认字失败',
+          summary: tr('tool.ocrFailed'),
         }
       }
       const text = String(data.text ?? '')
       return {
         ok: true,
         content: `图片 ${url} 里的文字：\n${text}`,
-        summary: text ? `${text.length} 字` : '没认出字',
+        summary: text ? tr('tool.nChars', { n: text.length }) : tr('tool.noText'),
       }
     }
 
-    if (!path) return { ok: false, content: '既没有文件名也没有网址。', summary: '没给图片' }
+    if (!path) return { ok: false, content: '既没有文件名也没有网址。', summary: tr('tool.noImage') }
     const attachment = findAttachment(path)
     if (!attachment) {
       const names = '（当前附件：' + (listNames() || '无') + '）'
       return {
         ok: false,
         content: `附件里没有「${path}」${names}。刷新页面后附件就没了。`,
-        summary: '没有这个文件',
+        summary: tr('tool.noSuchFile'),
       }
     }
     if (attachment.kind !== 'image') {
-      return { ok: false, content: `${attachment.name} 不是图片。`, summary: '不是图片' }
+      return { ok: false, content: `${attachment.name} 不是图片。`, summary: tr('tool.notImage') }
     }
     const data = await postFile('/tools/ocr', attachment)
     if (data.ok !== true) {
       return {
         ok: false,
         content: `认不出这张图：${String(data.error ?? '不知道什么原因')}`,
-        summary: '认字失败',
+        summary: tr('tool.ocrFailed'),
       }
     }
     const text = String(data.text ?? '')
     return {
       ok: true,
       content: `图片 ${attachment.name} 里的文字：\n${text}`,
-      summary: text ? `${text.length} 字` : '没认出字',
+      summary: text ? tr('tool.nChars', { n: text.length }) : tr('tool.noText'),
     }
   },
 }
@@ -371,7 +372,7 @@ export async function runTool(
     return {
       ok: false,
       content: `没有叫「${name}」这个工具。`,
-      summary: '没有这个工具',
+      summary: tr('tool.unknown'),
     }
   }
 
@@ -384,7 +385,7 @@ export async function runTool(
     return {
       ok: false,
       content: `参数不是合法的 JSON：${call.function.arguments}`,
-      summary: '参数不对',
+      summary: tr('tool.badArgs'),
     }
   }
 
@@ -392,6 +393,6 @@ export async function runTool(
     return await tool.run(args, ctx)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    return { ok: false, content: `工具跑出错了：${message}`, summary: '跑出错' }
+    return { ok: false, content: `工具跑出错了：${message}`, summary: tr('tool.error') }
   }
 }

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { FileText, Globe, MagnifyingGlass, Scan, Wrench } from '@phosphor-icons/react'
 import type { ToolCallRecord } from '@/state/types'
-import { toolLabel, toolSummary } from '@/lib/tools'
+import { toolSummary } from '@/lib/tools'
+import type { Key } from '@/lib/i18n'
+import { useT } from './useT'
 
 interface Props {
   record: ToolCallRecord
@@ -32,6 +34,7 @@ function ToolIcon({ name }: { name: string }): React.ReactElement {
  */
 export function ToolCard({ record }: Props): React.ReactElement {
   const [open, setOpen] = useState(false)
+  const t = useT()
 
   // 参数摘要（搜索词、网址、文件名）—— 模型要查什么，界面上得看得见
   let args = ''
@@ -46,10 +49,10 @@ export function ToolCard({ record }: Props): React.ReactElement {
 
   const state =
     record.status === 'running'
-      ? '跑着呢…'
+      ? t('tool.running')
       : record.status === 'error'
-        ? '没跑成'
-        : (record.summary ?? '跑完了')
+        ? t('tool.failed')
+        : (record.summary ?? t('tool.done'))
 
   return (
     <div className="tool-card rounded-md border border-line bg-surface-2" data-status={record.status}>
@@ -62,7 +65,9 @@ export function ToolCard({ record }: Props): React.ReactElement {
         <span className="tool-card__icon shrink-0 text-muted">
           <ToolIcon name={record.name} />
         </span>
-        <span className="tool-card__label shrink-0 text-ink-2">{toolLabel(record.name)}</span>
+        <span className="tool-card__label shrink-0 text-ink-2">
+          {t(`tool.${record.name}` as Key)}
+        </span>
         <span className="tool-card__args min-w-0 flex-1 truncate text-muted">{args}</span>
         <span
           className={`tool-card__state shrink-0 ${
@@ -75,13 +80,13 @@ export function ToolCard({ record }: Props): React.ReactElement {
 
       {open && (
         <div className="tool-card__detail border-t border-line px-2.5 py-2">
-          <div className="mb-1 text-[11px] text-faint">参数</div>
+          <div className="mb-1 text-[11px] text-faint">{t('tool.args')}</div>
           <pre className="mb-3 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-ink-2">
             {record.args}
           </pre>
           {record.result && (
             <>
-              <div className="mb-1 text-[11px] text-faint">返回</div>
+              <div className="mb-1 text-[11px] text-faint">{t('tool.result')}</div>
               <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-ink-2">
                 {record.result}
               </pre>

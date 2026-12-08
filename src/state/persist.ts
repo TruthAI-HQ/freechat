@@ -2,6 +2,7 @@ import type { AppState, Conversation, Settings } from './types'
 import { DEFAULT_SETTINGS } from './settingsSlice'
 import { getConversations, loadConversations, writeConversations } from '@/lib/db'
 import { loadPrefs, readLegacy, removeLegacy, savePrefs } from '@/lib/storage'
+import { tr } from '@/lib/i18n'
 
 /**
  * 本地持久化。
@@ -101,7 +102,7 @@ export function hydrate(store: Store): void {
       if (!warned) {
         warned = true
         store.getState().pushToast({
-          text: `本地存储写入失败：${err instanceof Error ? err.message : String(err)}`,
+          text: tr('storage.saveFailed', { msg: err instanceof Error ? err.message : String(err) }),
           tone: 'warn',
         })
       }
@@ -154,7 +155,7 @@ export function hydrate(store: Store): void {
       if (legacy) removeLegacy()
     } catch (err) {
       store.getState().pushToast({
-        text: `读不了本地历史：${err instanceof Error ? err.message : String(err)}。这次的会话不会被保存。`,
+        text: tr('storage.readHistory', { msg: err instanceof Error ? err.message : String(err) }),
         tone: 'error',
       })
       store.setState({ historyLoaded: true })
