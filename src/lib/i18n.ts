@@ -22,7 +22,7 @@ export const LANGS: Lang[] = ['en', 'zh']
 /** 英文（默认，原文） */
 const en = {
   // ── 通用 ──
-  'common.settings': 'Settings & data',
+  'common.settings': 'Settings',
   'common.close': 'Close',
   'common.closeEsc': 'Close (Esc)',
   'common.copy': 'Copy',
@@ -243,7 +243,7 @@ const en = {
   'shortcut.search': 'Search chats',
   'shortcut.newChat': 'New chat',
   'shortcut.sidebar': 'Collapse / expand the sidebar',
-  'shortcut.settings': 'Settings & data',
+  'shortcut.settings': 'Settings',
   'shortcut.composer': 'Jump to the input',
   'shortcut.stop': 'Stop generating',
 
@@ -306,7 +306,7 @@ export type Key = keyof typeof en
 
 /** 中文 */
 const zh: Record<Key, string> = {
-  'common.settings': '设置与数据',
+  'common.settings': '设置',
   'common.close': '关闭',
   'common.closeEsc': '关闭（Esc）',
   'common.copy': '复制',
@@ -513,7 +513,7 @@ const zh: Record<Key, string> = {
   'shortcut.search': '搜索会话',
   'shortcut.newChat': '新对话',
   'shortcut.sidebar': '收起 / 展开侧边栏',
-  'shortcut.settings': '设置与数据',
+  'shortcut.settings': '设置',
   'shortcut.composer': '跳到输入框',
   'shortcut.stop': '停止生成',
 
