@@ -136,14 +136,14 @@ export function createGuard(opts = {}) {
 }
 
 /**
- * 本服务这份提示词的开头。
+ * 认「客户端发来的这段就是 Free Chat 自己的提示词」。
  *
- * 只认前十几个字（里面不含网址）—— 用来判断「客户端发来的这段就是 Free Chat 自己的
- * 提示词」。不能拿整段去比：页面和服务端这两份 freechat-policy.json 只要差一个字
- * （换过站点地址就差了），前缀就对不上，整段提示词会被当成「用户的自定义指令」
- * 再接一遍，模型同时看到两个身份。
+ * 只比开头那一句，而且中英文两版都认 —— 不能拿整段去比：页面和服务端这两份
+ * freechat-policy.json 只要差一个字（换站点地址、换提示词语言都算），
+ * 前缀就对不上，整段提示词会被当成「用户的自定义指令」再接一遍，
+ * 模型会同时看到两个身份（实测模型自己都在思考里念出来了）。
  */
-const PROMPT_HEAD = SYSTEM_PROMPT.slice(0, 12)
+const PROMPT_HEAD = /^(You are the assistant on Free Chat|你是 Free Chat)/
 
 const EFFORTS = new Set(policy.efforts)
 const TOOL_NAMES = new Set(policy.toolNames)
@@ -195,7 +195,7 @@ export function enforceChatPolicy(input) {
       let text = textOf(m.content)
       const at = text.indexOf(marker)
       if (at !== -1) text = text.slice(at + marker.length)
-      else if (text.startsWith(PROMPT_HEAD)) text = ''
+      else if (PROMPT_HEAD.test(text.trimStart())) text = ''
       text = text.trim()
       if (text) custom.push(text)
       continue

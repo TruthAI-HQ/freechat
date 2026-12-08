@@ -8,7 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The system prompt now names the site as `https://freechat.truthailabs.com` instead of `ruixiuzhang.com/freechat`, so the assistant introduces itself with the address that actually works from outside. `proxy/guard.js` also stopped relying on the client's system prompt being byte-identical to its own copy: it keeps only what follows the custom-instructions header, so two copies that drifted apart (one file, two machines) can no longer make the model see the whole prompt twice, with two different identities.
+- The system prompt (`proxy/freechat-policy.json`) is now written in English and names the site as `https://freechat.truthailabs.com` instead of `ruixiuzhang.com/freechat`, so the assistant introduces itself with the address that works from outside. It also says, in so many words, to answer in the language the person writes in — an English prompt should not make a Chinese question come back in English. The custom-instructions header in the same file is English too.
+- `proxy/guard.js` no longer relies on the client's system prompt being byte-identical to its own copy: it keeps only what follows the custom-instructions header, and recognises Free Chat's own prompt by its opening sentence in either language. Two copies that drifted apart (one file, two machines, a changed URL or a changed language) can no longer make the model see the whole prompt twice, with two different identities.
 
 ### Added
 
