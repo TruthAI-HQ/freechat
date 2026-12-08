@@ -135,6 +135,16 @@ export function createGuard(opts = {}) {
   }
 }
 
+/**
+ * 本服务这份提示词的开头。
+ *
+ * 只认前十几个字（里面不含网址）—— 用来判断「客户端发来的这段就是 Free Chat 自己的
+ * 提示词」。不能拿整段去比：页面和服务端这两份 freechat-policy.json 只要差一个字
+ * （换过站点地址就差了），前缀就对不上，整段提示词会被当成「用户的自定义指令」
+ * 再接一遍，模型同时看到两个身份。
+ */
+const PROMPT_HEAD = SYSTEM_PROMPT.slice(0, 12)
+
 const EFFORTS = new Set(policy.efforts)
 const TOOL_NAMES = new Set(policy.toolNames)
 const ROLES = new Set(['user', 'assistant', 'tool'])
@@ -178,10 +188,15 @@ export function enforceChatPolicy(input) {
   for (const m of input.messages) {
     if (!m || typeof m !== 'object') continue
     if (m.role === 'system' || m.role === 'developer') {
+      // 客户端的 system 分两段：Free Chat 自己的提示词（页面照着那个 json 发的）
+      // + 用户的自定义指令。自定义指令永远挂在 customHeader 后面，
+      // 所以按标记切：标记之后留下，标记之前（身份、工具说明）一律丢掉。
+      const marker = policy.customHeader.trim()
       let text = textOf(m.content)
-      if (text.startsWith(SYSTEM_PROMPT)) text = text.slice(SYSTEM_PROMPT.length)
+      const at = text.indexOf(marker)
+      if (at !== -1) text = text.slice(at + marker.length)
+      else if (text.startsWith(PROMPT_HEAD)) text = ''
       text = text.trim()
-      if (text.startsWith(policy.customHeader.trim())) text = text.slice(policy.customHeader.trim().length).trim()
       if (text) custom.push(text)
       continue
     }

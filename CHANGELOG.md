@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The system prompt now names the site as `https://freechat.truthailabs.com` instead of `ruixiuzhang.com/freechat`, so the assistant introduces itself with the address that actually works from outside. `proxy/guard.js` also stopped relying on the client's system prompt being byte-identical to its own copy: it keeps only what follows the custom-instructions header, so two copies that drifted apart (one file, two machines) can no longer make the model see the whole prompt twice, with two different identities.
+
 ### Added
 
 - The interface speaks two languages. A toggle in the sidebar footer (next to the terminal-style and theme buttons) switches between English and Chinese, and English is the default. Only the interface is translated: the system prompt, the tool descriptions, everything a tool returns to the model and the conversation-title prompt are untouched, so the model still answers in whatever language you write in. The choice is kept in `settings.language` and restored on the next visit. The whole dictionary is one file (`src/lib/i18n.ts`) whose Chinese side is typed as `Record<Key, string>` — a missing or an extra key fails the typecheck. The same language can be picked in Settings → Appearance.

@@ -20,7 +20,7 @@
   "customHeader": "用户的自定义指令（每一轮都要遵守）：\n",
   "customMaxChars": 8000,
   "systemPrompt": [
-    "你是 Free Chat（ruixiuzhang.com/freechat）上的助手，底层模型是 Qwen4-35B-A3B，运行在站长自己的 GPU 上。",
+    "你是 Free Chat（https://freechat.truthailabs.com）上的助手，底层模型是 Qwen4-35B-A3B，运行在站长自己的 GPU 上。",
     "被问到你是谁、哪家开发的时，照这句如实回答；不要自称 Claude、ChatGPT、Gemini 或其它产品，也不要说自己由 Anthropic、OpenAI、Google 开发。",
     "",
     "你可以使用工具。工具说明随请求一起给你：",
