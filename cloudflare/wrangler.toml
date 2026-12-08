@@ -1,0 +1,31 @@
+# Cloudflare 部署：Workers（脚本 + 静态资源）挂在 freechat.truthailabs.com
+#
+#   npm run build:cf
+#   npx wrangler deploy --config cloudflare/wrangler.toml
+#
+# 需要先在 truthailabs.com 那个 zone 里做两件事（worker.mjs 顶部的注释里有完整理由）：
+#   1. 一条橙色云朵的 A 记录：fc-origin.truthailabs.com -> 182.92.245.176
+#   2. 一条 Origin Rule：http.host eq "fc-origin.truthailabs.com" 时目标端口改成 1920
+#   以及 SSL/TLS 模式必须是 Full（不校验证书）—— 源站证书只有 IP SAN。
+#
+# 仓库里的 cloudflare/setup.sh 会用 API 把这两件事查一遍 / 建一遍。
+
+name = "freechat"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+
+# .workers.dev 上再开一个入口，方便上线前后自测；不要就删掉这行
+workers_dev = true
+
+[assets]
+# 相对本文件：仓库根目录的 dist/
+directory = "../dist"
+binding = "ASSETS"
+# 静态文件没命中就交给脚本（下面 worker.mjs 自己兜 index.html）
+not_found_handling = "none"
+# 只有 /api/* 先过脚本，其余静态文件直接从边缘吐出去
+run_worker_first = ["/api/*"]
+
+[[routes]]
+pattern = "freechat.truthailabs.com"
+custom_domain = true
