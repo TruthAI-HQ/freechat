@@ -101,7 +101,7 @@ function resolveConfig(env) {
     frontDoor: Boolean(String(source.UPSTREAM_POINTER || '').trim()),
     /** 聊天要带人机校验令牌（X-FC-Token）才放行；/tools/challenge 和 /tools/token 跟着开 */
     requireToken: isOn(source.FC_REQUIRE_TOKEN),
-    /** 聊天请求按 Free Chat 固定参数改写（见 guard.js） */
+    /** 聊天请求按 FreeChat 固定参数改写（见 guard.js） */
     enforcePolicy: isOn(source.FC_ENFORCE_POLICY),
     /** 前面是自己的 nginx：信它给的 X-Real-IP，并把访客 IP 转给上游 */
     trustProxy: isOn(source.TRUST_PROXY),

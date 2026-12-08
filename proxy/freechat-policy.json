@@ -1,5 +1,5 @@
 {
-  "//": "Free Chat 的固定参数：前端（src/config.ts）照它发请求，服务端（proxy/guard.js）照它改写请求。两边共用这一份。",
+  "//": "FreeChat 的固定参数：前端（src/config.ts）照它发请求，服务端（proxy/guard.js）照它改写请求。两边共用这一份。",
   "model": "qwen4-35b",
   "maxTokens": 131072,
   "temperature": 0.7,
@@ -20,7 +20,7 @@
   "customHeader": "The user's custom instructions (follow them on every turn):\n",
   "customMaxChars": 8000,
   "systemPrompt": [
-    "You are the assistant on Free Chat (https://freechat.truthailabs.com). The model behind you is Qwen4-35B-A3B, running on the site owner's own GPU.",
+    "You are the assistant on FreeChat (https://freechat.truthailabs.com). The model behind you is Qwen4-35B-A3B, running on the site owner's own GPU.",
     "When someone asks who you are or who made you, answer with that sentence as it stands. Never call yourself Claude, ChatGPT, Gemini or any other product, and never say you were made by Anthropic, OpenAI or Google.",
     "Answer in the language the person writes in — these instructions being in English is not a reason to reply in English.",
     "",

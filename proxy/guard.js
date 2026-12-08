@@ -1,12 +1,12 @@
 /**
- * 公开入口的两道闸：人机校验令牌 + 按 Free Chat 固定参数改写聊天请求。
+ * 公开入口的两道闸：人机校验令牌 + 按 FreeChat 固定参数改写聊天请求。
  *
  * 令牌：页面先做一次工作量证明（找一个数 n，使 SHA-256(salt + n) 等于给定值），
  * 做对了换一个短期令牌，聊天请求带着它（X-FC-Token）才放行。令牌绑访客 IP，
  * 签名密钥默认每次启动随机生成 —— 服务重启后旧令牌全部作废，页面会自己重新校验。
  *
  * 改写：模型、采样参数、max_tokens 上限、系统提示词以服务端为准；
- * 客户端发来的 system 内容只当「用户的自定义指令」附在后面，工具只留 Free Chat 自己那几个。
+ * 客户端发来的 system 内容只当「用户的自定义指令」附在后面，工具只留 FreeChat 自己那几个。
  *
  * 零依赖，只用 Web Crypto —— Node 18+、Workers、Deno 都能跑。
  */
@@ -136,14 +136,14 @@ export function createGuard(opts = {}) {
 }
 
 /**
- * 认「客户端发来的这段就是 Free Chat 自己的提示词」。
+ * 认「客户端发来的这段就是 FreeChat 自己的提示词」。
  *
  * 只比开头那一句，而且中英文两版都认 —— 不能拿整段去比：页面和服务端这两份
  * freechat-policy.json 只要差一个字（换站点地址、换提示词语言都算），
  * 前缀就对不上，整段提示词会被当成「用户的自定义指令」再接一遍，
  * 模型会同时看到两个身份（实测模型自己都在思考里念出来了）。
  */
-const PROMPT_HEAD = /^(You are the assistant on Free Chat|你是 Free Chat)/
+const PROMPT_HEAD = /^(You are the assistant on Free ?Chat|你是 Free ?Chat)/
 
 const EFFORTS = new Set(policy.efforts)
 const TOOL_NAMES = new Set(policy.toolNames)
@@ -166,10 +166,10 @@ function textOf(content) {
 }
 
 /**
- * 按 Free Chat 的固定参数改写一个 /v1/chat/completions 请求体。
+ * 按 FreeChat 的固定参数改写一个 /v1/chat/completions 请求体。
  *
- * 页面的聊天请求改写前后内容一样（起标题的请求会多出 Free Chat 的系统提示词）；
- * 别处拿去当通用 API 用的请求，模型、系统提示词、工具清单、max_tokens 上限都以 Free Chat 为准，
+ * 页面的聊天请求改写前后内容一样（起标题的请求会多出 FreeChat 的系统提示词）；
+ * 别处拿去当通用 API 用的请求，模型、系统提示词、工具清单、max_tokens 上限都以 FreeChat 为准，
  * n、response_format、logprobs 这类参数一律丢掉。
  *
  * @returns {{ok: true, body: object} | {ok: false, message: string}}
@@ -182,13 +182,13 @@ export function enforceChatPolicy(input) {
     return { ok: false, message: 'messages 必须是非空数组' }
   }
 
-  // 客户端的 system 内容：去掉和 Free Chat 系统提示词重复的开头，剩下的当自定义指令
+  // 客户端的 system 内容：去掉和 FreeChat 系统提示词重复的开头，剩下的当自定义指令
   const custom = []
   const messages = []
   for (const m of input.messages) {
     if (!m || typeof m !== 'object') continue
     if (m.role === 'system' || m.role === 'developer') {
-      // 客户端的 system 分两段：Free Chat 自己的提示词（页面照着那个 json 发的）
+      // 客户端的 system 分两段：FreeChat 自己的提示词（页面照着那个 json 发的）
       // + 用户的自定义指令。自定义指令永远挂在 customHeader 后面，
       // 所以按标记切：标记之后留下，标记之前（身份、工具说明）一律丢掉。
       const marker = policy.customHeader.trim()

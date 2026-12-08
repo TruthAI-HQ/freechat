@@ -14,7 +14,7 @@ import { useT } from './useT'
  */
 
 /** 标题 —— 一笔一笔写出来的就是这几个字 */
-const TITLE = 'Free Chat'
+const TITLE = 'FreeChat'
 
 /** 每个字之间隔多久（毫秒）—— 写字的速度 */
 const CHAR_DELAY_MS = 62
@@ -52,7 +52,7 @@ function TerminalWelcome(): React.ReactElement {
     <div className="term-welcome">
       <div className="term-welcome__box">
         <div className="term-welcome__title">
-          <span className="term-accent">✻</span> {t('term.welcome')} <strong>Free Chat</strong>
+          <span className="term-accent">✻</span> {t('term.welcome')} <strong>FreeChat</strong>
         </div>
         <div className="term-welcome__line term-dim">{t('term.model', { model: MODEL })}</div>
         <div className="term-welcome__line term-dim">cwd: freechat.truthailabs.com</div>

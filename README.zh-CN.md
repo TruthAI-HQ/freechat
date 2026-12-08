@@ -1,6 +1,6 @@
 <!-- sections: intro features quickstart connect deploy settings design dev contribute license -->
 
-# Free Chat
+# FreeChat
 
 [英文](README.md) | [简体中文](README.zh-CN.md)
 
@@ -16,7 +16,7 @@
 <a id="intro"></a>
 ## 项目简介
 
-**Free Chat** 是一个单页对话客户端（fork 自 [JiHuiYiYou/hippocrenes-model-chat](https://github.com/JiHuiYiYou/hippocrenes-model-chat)），只服务一个模型：`qwen4-35b`（Qwen4-35B-A3B 标准版，vLLM 跑在站长自己的 GPU 上），在 `https://182.92.245.176:1920` 上。2026-12-07 之前接的是 `dsv4-flash`（DeepSeek-V4-Flash）；网关仍把这个旧名字映射到 `qwen4-35b`，浏览器里缓存的旧页面照样能用。界面参照 DeepSeek.com：桌面上是常驻侧边栏（可以收起来），手机上是抽屉，答案流式吐字时右下角有闪烁光标，模型的思考过程单独放在一个可折叠面板里（定高视窗，思考内容一行行往上滚），与正文分开显示。
+**FreeChat** 是一个单页对话客户端（fork 自 [JiHuiYiYou/hippocrenes-model-chat](https://github.com/JiHuiYiYou/hippocrenes-model-chat)），只服务一个模型：`qwen4-35b`（Qwen4-35B-A3B 标准版，vLLM 跑在站长自己的 GPU 上），在 `https://182.92.245.176:1920` 上。2026-12-07 之前接的是 `dsv4-flash`（DeepSeek-V4-Flash）；网关仍把这个旧名字映射到 `qwen4-35b`，浏览器里缓存的旧页面照样能用。界面参照 DeepSeek.com：桌面上是常驻侧边栏（可以收起来），手机上是抽屉，答案流式吐字时右下角有闪烁光标，模型的思考过程单独放在一个可折叠面板里（定高视窗，思考内容一行行往上滚），与正文分开显示。
 
 没有模型选择器，也不做通用 API 配置。源站地址、模型 id、API key、采样参数全部写在 `src/config.ts` 里，那是唯一的真相源。界面上能调的是使用习惯：主题、字号、发送键、思考档位、工具开关、自定义指令，全部存在访客自己的浏览器里。界面文案目前是中文的。
 
@@ -24,7 +24,7 @@
 
 这个上游只能通过「TLS + 裸 IP」访问，证书里也只写了那个 IP，没有域名。仓库里所有部署上的限制都从这一条事实推出来：代理必须跑在一台有完整网络访问权的机器上，而 Cloudflare Workers 不是这样的地方。详见[为什么这个代理跑不了在 Cloudflare Workers 上](#workers)。GitHub Actions runner 就是这样的地方：公开仓库的 Actions 不收钱，也不用你准备任何东西，所以 2026-11-21 之前默认托管在那里。
 
-线上站点 `https://ruixiuzhang.com/freechat` 连的是源站自己的 nginx，它为这个站点开了一个 `/freechat/` 前缀。`/freechat/v1/chat/completions` 只接受 `Origin` 为 `https://ruixiuzhang.com`、`https://www.ruixiuzhang.com` 或 `https://cerynitius.github.io` 的请求（其它一律回 `403`），每个访客 IP 同时只能跑一个生成（第二个回 `429`，带 `Retry-After: 5`），在服务端带上 API key，再交给本仓库的 `proxy/`。`proxy/` 要求请求带 `X-FC-Token` 头，页面靠解一道工作量证明题换到它（先 `GET /freechat/tools/challenge`，再 `POST /freechat/tools/token`；令牌 10 分钟有效，绑定访客 IP），并按 `proxy/freechat-policy.json` 里 Free Chat 的固定参数改写请求体：模型、系统提示词、工具清单、`max_tokens` 上限。`/freechat/tools/` 转给 `proxy/`（搜索、抓取）和文档服务，每个 IP 同时最多 2 个工具调用、每分钟最多 30 次。构建默认的 `PROXY_URL` 就是 `https://182.92.245.176:1920/freechat`。
+线上站点 `https://ruixiuzhang.com/freechat` 连的是源站自己的 nginx，它为这个站点开了一个 `/freechat/` 前缀。`/freechat/v1/chat/completions` 只接受 `Origin` 为 `https://ruixiuzhang.com`、`https://www.ruixiuzhang.com` 或 `https://cerynitius.github.io` 的请求（其它一律回 `403`），每个访客 IP 同时只能跑一个生成（第二个回 `429`，带 `Retry-After: 5`），在服务端带上 API key，再交给本仓库的 `proxy/`。`proxy/` 要求请求带 `X-FC-Token` 头，页面靠解一道工作量证明题换到它（先 `GET /freechat/tools/challenge`，再 `POST /freechat/tools/token`；令牌 10 分钟有效，绑定访客 IP），并按 `proxy/freechat-policy.json` 里 FreeChat 的固定参数改写请求体：模型、系统提示词、工具清单、`max_tokens` 上限。`/freechat/tools/` 转给 `proxy/`（搜索、抓取）和文档服务，每个 IP 同时最多 2 个工具调用、每分钟最多 30 次。构建默认的 `PROXY_URL` 就是 `https://182.92.245.176:1920/freechat`。
 
 这个仓库里全是静态的东西：构建产物就是纯 HTML、CSS 和 JavaScript，扔到 GitHub Pages 或者任意静态服务器都能跑。没有自带的后端，没有数据库，也没有账号体系。
 
@@ -287,7 +287,7 @@ POST /v1/chat/completions  ->  同样零 CORS 头
 <a id="hosting"></a>
 ### 代理跑在哪
 
-线上站点 `https://ruixiuzhang.com/freechat` 连的是源站自己的 nginx，它为这个站点开了一个 `/freechat/` 前缀。`/freechat/v1/chat/completions` 只接受 `Origin` 为 `https://ruixiuzhang.com`、`https://www.ruixiuzhang.com` 或 `https://cerynitius.github.io` 的请求（其它一律回 `403`），每个访客 IP 同时只能跑一个生成（第二个回 `429`，带 `Retry-After: 5`），在服务端带上 API key，再交给本仓库的 `proxy/`。`proxy/` 要求请求带 `X-FC-Token` 头，页面靠解一道工作量证明题换到它（先 `GET /freechat/tools/challenge`，再 `POST /freechat/tools/token`；令牌 10 分钟有效，绑定访客 IP），并按 `proxy/freechat-policy.json` 里 Free Chat 的固定参数改写请求体：模型、系统提示词、工具清单、`max_tokens` 上限。`/freechat/tools/` 转给 `proxy/`（搜索、抓取）和文档服务，每个 IP 同时最多 2 个工具调用、每分钟最多 30 次。构建默认的 `PROXY_URL` 就是 `https://182.92.245.176:1920/freechat`。
+线上站点 `https://ruixiuzhang.com/freechat` 连的是源站自己的 nginx，它为这个站点开了一个 `/freechat/` 前缀。`/freechat/v1/chat/completions` 只接受 `Origin` 为 `https://ruixiuzhang.com`、`https://www.ruixiuzhang.com` 或 `https://cerynitius.github.io` 的请求（其它一律回 `403`），每个访客 IP 同时只能跑一个生成（第二个回 `429`，带 `Retry-After: 5`），在服务端带上 API key，再交给本仓库的 `proxy/`。`proxy/` 要求请求带 `X-FC-Token` 头，页面靠解一道工作量证明题换到它（先 `GET /freechat/tools/challenge`，再 `POST /freechat/tools/token`；令牌 10 分钟有效，绑定访客 IP），并按 `proxy/freechat-policy.json` 里 FreeChat 的固定参数改写请求体：模型、系统提示词、工具清单、`max_tokens` 上限。`/freechat/tools/` 转给 `proxy/`（搜索、抓取）和文档服务，每个 IP 同时最多 2 个工具调用、每分钟最多 30 次。构建默认的 `PROXY_URL` 就是 `https://182.92.245.176:1920/freechat`。
 
 自己部署一份时，代理有三种放法，按值得尝试的顺序排。第一种不用注册账号、不用自己备机器，也一分钱不花。
 

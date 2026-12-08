@@ -9,12 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The system prompt (`proxy/freechat-policy.json`) is now written in English and names the site as `https://freechat.truthailabs.com` instead of `ruixiuzhang.com/freechat`, so the assistant introduces itself with the address that works from outside. It also says, in so many words, to answer in the language the person writes in — an English prompt should not make a Chinese question come back in English. The custom-instructions header in the same file is English too.
-- `proxy/guard.js` no longer relies on the client's system prompt being byte-identical to its own copy: it keeps only what follows the custom-instructions header, and recognises Free Chat's own prompt by its opening sentence in either language. Two copies that drifted apart (one file, two machines, a changed URL or a changed language) can no longer make the model see the whole prompt twice, with two different identities.
+- `proxy/guard.js` no longer relies on the client's system prompt being byte-identical to its own copy: it keeps only what follows the custom-instructions header, and recognises FreeChat's own prompt by its opening sentence in either language. Two copies that drifted apart (one file, two machines, a changed URL or a changed language) can no longer make the model see the whole prompt twice, with two different identities.
 
 ### Added
 
 - The interface speaks two languages. A toggle in the sidebar footer (next to the terminal-style and theme buttons) switches between English and Chinese, and English is the default. Only the interface is translated: the system prompt, the tool descriptions, everything a tool returns to the model and the conversation-title prompt are untouched, so the model still answers in whatever language you write in. The choice is kept in `settings.language` and restored on the next visit. The whole dictionary is one file (`src/lib/i18n.ts`) whose Chinese side is typed as `Record<Key, string>` — a missing or an extra key fails the typecheck. The same language can be picked in Settings → Appearance.
-- A gate for the public chat entry. The page solves a proof-of-work challenge in the background when it opens (`/tools/challenge`, `/tools/token`) and sends the resulting token as `X-FC-Token`; the token lasts 10 minutes, is tied to the visitor's IP and is renewed a minute before it runs out. When a request comes back `401` with a `token_*` code, the page solves a new challenge and sends the request once more. The proxy checks the token (`FC_REQUIRE_TOKEN=1`) and rewrites chat requests to Free Chat's fixed parameters (`FC_ENFORCE_POLICY=1`): model, system prompt, tool list and `max_tokens` ceiling, kept in `proxy/freechat-policy.json`, which the page reads too. When the visitor disconnects, the proxy stops reading from the upstream, so the generation stops with it.
+- A gate for the public chat entry. The page solves a proof-of-work challenge in the background when it opens (`/tools/challenge`, `/tools/token`) and sends the resulting token as `X-FC-Token`; the token lasts 10 minutes, is tied to the visitor's IP and is renewed a minute before it runs out. When a request comes back `401` with a `token_*` code, the page solves a new challenge and sends the request once more. The proxy checks the token (`FC_REQUIRE_TOKEN=1`) and rewrites chat requests to FreeChat's fixed parameters (`FC_ENFORCE_POLICY=1`): model, system prompt, tool list and `max_tokens` ceiling, kept in `proxy/freechat-policy.json`, which the page reads too. When the visitor disconnects, the proxy stops reading from the upstream, so the generation stops with it.
 - Pictures can be added with a new image button (`accept="image/*"`, so phones offer the photo library and the camera), by dropping files anywhere on the page (with a drop hint; the browser no longer opens a dropped picture in place of the app), and by pasting into the input box.
 - Vision: attached pictures are sent to the model as `image_url` parts (qwen4-35b can see). The browser scales them to at most 2048 px / about 2.5 MP and re-encodes them as JPEG under about 520 KB; each picture is attached once, at its first message, and a request carries the 6 most recent at most. The system prompt and the `ocr` description tell the model to look first and use `ocr` only for exact transcription or pictures that were not attached.
 
@@ -25,7 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [0.2.0] - 2026-11-21
 
-Renamed to **Free Chat** (fork of JiHuiYiYou/hippocrenes-model-chat).
+Renamed to **FreeChat** (fork of JiHuiYiYou/hippocrenes-model-chat).
 
 ### Added
 

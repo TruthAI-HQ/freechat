@@ -230,7 +230,7 @@ export function Sidebar({ open, onClose }: Props): React.ReactElement {
         {/* 里面的内容宽度锁死 —— 侧边栏收起时是「宽度归零」，不是「内容挤扁」 */}
         <div className="flex h-full w-[280px] shrink-0 flex-col lg:w-[260px]">
           <div className="sidebar__head border-b border-line px-3 py-3">
-            <div className="sidebar__brand mb-3 px-1 font-serif text-[15px] tracking-[-0.01em] text-ink">Free Chat</div>
+            <div className="sidebar__brand mb-3 px-1 font-serif text-[15px] tracking-[-0.01em] text-ink">FreeChat</div>
             <button type="button" className="sidebar__new btn btn-primary w-full" onClick={onNew}>
               <span className="sidebar__new-icon">
                 <Plus size={15} weight="bold" />
