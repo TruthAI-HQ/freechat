@@ -1,18 +1,24 @@
 # Cloudflare 部署：https://freechat.truthailabs.com
 #
-#   npm run build                                   # 默认就是源站入口，见 src/config.ts
+#   npm run build
 #   npx wrangler deploy --config cloudflare/wrangler.toml
 #
-# 这里只发静态文件。接口仍然由源站的 /freechat 入口负责（CORS、服务端 key、
-# 按访客 IP 的并发限制、人机校验令牌），浏览器直连；Worker 不碰接口 ——
-# 原因在 worker.mjs 顶部写清楚了（1003 / 526 / 525，三次实测都走不通）。
+# 这个 Worker 干三件事：
+#   1. dist/ 静态文件（ASSETS）
+#   2. /freechat/* 和 /v1/* 转发到源站 :1920（OriginPool 里保持到源站的
+#      TLS 长连接，详见 relay.js；源站 IP 和共享密钥是 secret，不写进代码）
+#   3. 往 HTML 里注入一段 <script>（直连失败时改走同域 /freechat）和
+#      /fc-apikey.js（设置弹窗里的「API Key」分页）
 #
-# 前提：源站那条 CORS 白名单里要有 https://freechat.truthailabs.com，
-# 否则 /freechat/* 会回 403 origin_not_allowed。加白名单是在 GPU 服务器上改
-# nginx（和代理的 ALLOWED_ORIGINS），见 cloudflare/README.md。
+# secrets（部署前在 Cloudflare 上配好，deploy 不会覆盖它们）：
+#   npx wrangler secret put ORIGIN_IP --config cloudflare/wrangler.toml
+#   npx wrangler secret put RELAY_SECRET --config cloudflare/wrangler.toml
+#
+# DEPLOY_ID 每次发布换一个：OriginPool 的实例名里带着它，换新实例等于丢掉
+# 旧实例里可能还跑着的旧代码（部署不会重启已经在跑的 Durable Object）。
 
 name = "freechat"
-main = "worker.mjs"
+main = "worker.js"
 compatibility_date = "2026-11-01"
 
 # .workers.dev 上再开一个入口，方便上线前后自测；不要就删掉这行
@@ -22,8 +28,22 @@ workers_dev = true
 # 相对本文件：仓库根目录的 dist/
 directory = "../dist"
 binding = "ASSETS"
-# 静态文件没命中就交给 worker.mjs（它自己兜 index.html）
+# 静态文件没命中就交给 worker.js（它自己兜 index.html）
 not_found_handling = "none"
+# 这些路径必须先经过 worker.js；其余静态文件直接从边缘吐
+run_worker_first = ["/", "/index.html", "/v1/*", "/fc-apikey.js", "/freechat/*", "/assets/*.js"]
+
+[[durable_objects.bindings]]
+name = "POOL"
+class_name = "OriginPool"
+
+# 已经上线的迁移标签是 pool1，保持不变；改这里会让 Cloudflare 再迁移一次
+[[migrations]]
+tag = "pool1"
+new_sqlite_classes = ["OriginPool"]
+
+[vars]
+DEPLOY_ID = "20261211180000"
 
 [[routes]]
 pattern = "freechat.truthailabs.com"

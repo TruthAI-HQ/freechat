@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Chat no longer fails with "the proxy does not forward this path" on iPhone and inside WeChat. Safari and WKWebView do not send an `Origin` header on same-origin POSTs, so when the page fell back from the direct entry (`fcapi.ruixiuzhang.com:1920/freechat`) to the same-origin `/freechat` route, the origin saw no `Origin`, rejected the request as `403 origin_not_allowed`, and the page showed the error under the first message. The Cloudflare Worker (`cloudflare/relay.js`) now sends an allowed `Origin` (`https://freechat.truthailabs.com`) upstream when the browser omits one; a real but foreign `Origin` is still forwarded and still rejected. The live Worker source (`worker.js`, `relay.js`, `apikey-ui.txt`) now lives in `cloudflare/` so a deploy from this repository can no longer replace it with the old static-only worker.
+
 ### Changed
 
 - The system prompt (`proxy/freechat-policy.json`) is now written in English and names the site as `https://freechat.truthailabs.com` instead of `ruixiuzhang.com/freechat`, so the assistant introduces itself with the address that works from outside. It also says, in so many words, to answer in the language the person writes in — an English prompt should not make a Chinese question come back in English. The custom-instructions header in the same file is English too.
